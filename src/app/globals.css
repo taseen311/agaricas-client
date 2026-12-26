@@ -105,3 +105,13 @@ svg {
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* Custom cursor: desktop only */
+@media (pointer: fine) and (min-width: 1024px) {
+
+  body.has-custom-cursor,
+  body.has-custom-cursor * {
+    cursor: none !important;
+  }
+}
