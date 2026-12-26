@@ -300,15 +300,15 @@ export default function OurStory() {
           );
         }
 
-        @keyframes story-marquee {
-          from {
-            transform: translate3d(0, 0, 0);
-          }
+      @keyframes story-marquee {
+  from {
+    transform: translate3d(-50%, 0, 0);
+  }
 
-          to {
-            transform: translate3d(-50%, 0, 0);
-          }
-        }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
 
         @media (max-width: 767px) {
           .story-marquee-track {
