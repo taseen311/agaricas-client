@@ -1,0 +1,450 @@
+
+"use client";
+
+import { useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
+import { motion } from "motion/react";
+import {
+    ArrowLeft,
+    CalendarDays,
+    MapPin,
+    Users,
+    Phone,
+    Mail,
+    User,
+    ClipboardCheck,
+    Sparkles,
+} from "lucide-react";
+
+const packages = [
+    {
+        id: "wedding-feast",
+        name: "Wedding Feast",
+        price: 850,
+        image: "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?w=600&q=85",
+        minGuests: 100,
+        maxGuests: 500,
+    },
+    {
+        id: "corporate-lunch",
+        name: "Corporate Lunch",
+        price: 550,
+        image: "https://images.unsplash.com/photo-1555244162-803834f70033?w=600&q=85",
+        minGuests: 30,
+        maxGuests: 200,
+    },
+    {
+        id: "family-celebration",
+        name: "Family Celebration",
+        price: 650,
+        image: "https://images.unsplash.com/photo-1515003197210-e0cd7184f8b5?w=600&q=85",
+        minGuests: 20,
+        maxGuests: 100,
+    },
+    {
+        id: "birthday-special",
+        name: "Birthday Special",
+        price: 450,
+        image: "https://images.unsplash.com/photo-1464349095431-e9a21285b5f3?w=600&q=85",
+        minGuests: 15,
+        maxGuests: 80,
+    },
+    {
+        id: "premium-buffet",
+        name: "Premium Buffet",
+        price: 1100,
+        image: "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=600&q=85",
+        minGuests: 100,
+        maxGuests: 400,
+    },
+    {
+        id: "party-platter",
+        name: "Party Platter",
+        price: 400,
+        image: "https://images.unsplash.com/photo-1547592180-85f173990554?w=600&q=85",
+        minGuests: 10,
+        maxGuests: 60,
+    },
+];
+
+function BookingForm() {
+    const searchParams = useSearchParams();
+
+    const packageId = searchParams.get("package") || "";
+    const initialGuests = Number(searchParams.get("guests")) || 100;
+
+    const selectedPackage = packages.find(
+        (item) => item.id === packageId
+    );
+
+    const [formData, setFormData] = useState({
+        name: "",
+        email: "",
+        phone: "",
+        eventDate: "",
+        location: "",
+        specialRequirements: "",
+    });
+
+    const [guests, setGuests] = useState(() =>
+        selectedPackage
+            ? Math.min(
+                selectedPackage.maxGuests,
+                Math.max(selectedPackage.minGuests, initialGuests)
+            )
+            : initialGuests
+    );
+
+    const [submitted, setSubmitted] = useState(false);
+
+    const totalPrice = selectedPackage
+        ? selectedPackage.price * guests
+        : 0;
+
+    const updateField = (field, value) => {
+        setFormData((current) => ({
+            ...current,
+            [field]: value,
+        }));
+    };
+
+    const handleSubmit = (e) => {
+        e.preventDefault();
+
+        if (!selectedPackage) return;
+
+        const bookingRequest = {
+            ...formData,
+            packageId: selectedPackage.id,
+            packageName: selectedPackage.name,
+            guests,
+            estimatedTotal: totalPrice,
+            status: "pending",
+            createdAt: new Date().toISOString(),
+        };
+
+        console.log("Booking request:", bookingRequest);
+
+        setSubmitted(true);
+    };
+
+    if (!selectedPackage) {
+        return (
+            <div className="flex min-h-[70vh] items-center justify-center px-5 text-center">
+                <div>
+                    <h1 className="text-3xl font-black">
+                        No package selected
+                    </h1>
+                    <p className="mt-3 text-sm text-[#817e73]">
+                        Please select a package before booking.
+                    </p>
+                    <Link
+                        href="/packages"
+                        className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#df513e] px-6 py-3 font-bold text-white"
+                    >
+                        <ArrowLeft size={17} />
+                        Explore packages
+                    </Link>
+                </div>
+            </div>
+        );
+    }
+
+    if (submitted) {
+        return (
+            <div className="flex min-h-[75vh] items-center justify-center px-5 py-20">
+                <motion.div
+                    initial={{ opacity: 0, y: 25 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="w-full max-w-lg rounded-[2rem] border border-[#eee7dc] bg-white p-9 text-center shadow-xl"
+                >
+                    <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[#486b50]/10">
+                        <ClipboardCheck size={38} className="text-[#486b50]" />
+                    </div>
+
+                    <h1 className="mt-7 text-3xl font-black">
+                        Request submitted!
+                    </h1>
+
+                    <p className="mt-4 leading-7 text-[#817e73]">
+                        Your booking request has been prepared. In the
+                        connected application, it will be sent to the
+                        catering manager for review.
+                    </p>
+
+                    <p className="mt-4 rounded-xl bg-[#fbf8f1] p-4 text-sm text-[#817e73]">
+                        Current demo: this request is only stored in the
+                        browser session state and console, not in the database.
+                    </p>
+
+                    <Link
+                        href="/packages"
+                        className="mt-7 inline-flex items-center gap-2 rounded-full bg-[#df513e] px-7 py-4 font-bold text-white"
+                    >
+                        Back to packages
+                    </Link>
+                </motion.div>
+            </div>
+        );
+    }
+
+    return (
+        <div className="mx-auto max-w-7xl px-5 py-12 md:px-12">
+            <Link
+                href={`/packages/${selectedPackage.id}`}
+                className="mb-8 inline-flex items-center gap-2 text-sm font-semibold text-[#817e73] hover:text-[#df513e]"
+            >
+                <ArrowLeft size={17} />
+                Back to package
+            </Link>
+
+            <div className="mb-12">
+                <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#df513e]">
+                    LET&apos;S MAKE IT SPECIAL
+                </p>
+
+                <h1 className="mt-3 text-4xl font-black md:text-6xl">
+                    Book your event.
+                </h1>
+
+                <p className="mt-4 max-w-xl text-sm leading-7 text-[#817e73]">
+                    Tell us a little about your event. Our team will review
+                    your request and get back to you.
+                </p>
+            </div>
+
+            <div className="grid items-start gap-10 lg:grid-cols-[1fr_380px]">
+
+                {/* Booking Form */}
+                <motion.form
+                    onSubmit={handleSubmit}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="rounded-[2rem] border border-[#eee7dc] bg-white p-6 shadow-sm sm:p-9"
+                >
+                    <div className="mb-8">
+                        <h2 className="text-2xl font-black">
+                            Your information
+                        </h2>
+                        <p className="mt-2 text-sm text-[#817e73]">
+                            Please provide accurate contact details.
+                        </p>
+                    </div>
+
+                    <div className="grid gap-6 sm:grid-cols-2">
+                        <div>
+                            <label className="mb-2 block text-sm font-bold">
+                                Full name
+                            </label>
+                            <div className="flex items-center gap-3 rounded-xl border border-[#eee7dc] px-4">
+                                <User size={17} className="text-[#817e73]" />
+                                <input
+                                    required
+                                    value={formData.name}
+                                    onChange={(e) => updateField("name", e.target.value)}
+                                    placeholder="Your full name"
+                                    className="w-full py-4 text-sm outline-none"
+                                />
+                            </div>
+                        </div>
+
+                        <div>
+                            <label className="mb-2 block text-sm font-bold">
+                                Email address
+                            </label>
+                            <div className="flex items-center gap-3 rounded-xl border border-[#eee7dc] px-4">
+                                <Mail size={17} className="text-[#817e73]" />
+                                <input
+                                    required
+                                    type="email"
+                                    value={formData.email}
+                                    onChange={(e) => updateField("email", e.target.value)}
+                                    placeholder="you@example.com"
+                                    className="w-full py-4 text-sm outline-none"
+                                />
+                            </div>
+                        </div>
+
+                        <div>
+                            <label className="mb-2 block text-sm font-bold">
+                                Phone number
+                            </label>
+                            <div className="flex items-center gap-3 rounded-xl border border-[#eee7dc] px-4">
+                                <Phone size={17} className="text-[#817e73]" />
+                                <input
+                                    required
+                                    type="tel"
+                                    value={formData.phone}
+                                    onChange={(e) => updateField("phone", e.target.value)}
+                                    placeholder="01XXXXXXXXX"
+                                    className="w-full py-4 text-sm outline-none"
+                                />
+                            </div>
+                        </div>
+
+                        <div>
+                            <label className="mb-2 block text-sm font-bold">
+                                Event date
+                            </label>
+                            <div className="flex items-center gap-3 rounded-xl border border-[#eee7dc] px-4">
+                                <CalendarDays size={17} className="text-[#817e73]" />
+                                <input
+                                    required
+                                    type="date"
+                                    min={new Date().toISOString().split("T")[0]}
+                                    value={formData.eventDate}
+                                    onChange={(e) => updateField("eventDate", e.target.value)}
+                                    className="w-full py-4 text-sm outline-none"
+                                />
+                            </div>
+                        </div>
+
+                        <div className="sm:col-span-2">
+                            <label className="mb-2 block text-sm font-bold">
+                                Event location
+                            </label>
+                            <div className="flex items-center gap-3 rounded-xl border border-[#eee7dc] px-4">
+                                <MapPin size={17} className="text-[#817e73]" />
+                                <input
+                                    required
+                                    value={formData.location}
+                                    onChange={(e) => updateField("location", e.target.value)}
+                                    placeholder="Enter event venue and address"
+                                    className="w-full py-4 text-sm outline-none"
+                                />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="mt-8">
+                        <label className="mb-2 block text-sm font-bold">
+                            Special requirements
+                            <span className="ml-2 font-normal text-[#817e73]">
+                                (Optional)
+                            </span>
+                        </label>
+
+                        <textarea
+                            rows={5}
+                            value={formData.specialRequirements}
+                            onChange={(e) => updateField("specialRequirements", e.target.value)}
+                            placeholder="Tell us about food preferences, dietary requirements, decoration or anything else..."
+                            className="w-full resize-y rounded-xl border border-[#eee7dc] px-4 py-4 text-sm outline-none transition-colors focus:border-[#df513e]"
+                        />
+                    </div>
+
+                    <button
+                        type="submit"
+                        className="mt-9 flex w-full items-center justify-center gap-3 rounded-full bg-[#df513e] px-6 py-4 font-bold text-white shadow-lg shadow-[#df513e]/20 transition-all hover:-translate-y-1 hover:bg-[#c94332]"
+                    >
+                        Submit booking request
+                        <ArrowLeft className="rotate-180" size={18} />
+                    </button>
+
+                    <p className="mt-4 text-center text-xs leading-6 text-[#817e73]">
+                        No payment is required at this stage. Your request
+                        will need manager confirmation.
+                    </p>
+                </motion.form>
+
+                {/* Booking Summary */}
+                <aside className="h-fit rounded-[2rem] border border-[#eee7dc] bg-white p-6 shadow-sm lg:sticky lg:top-32">
+                    <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#df513e]">
+                        YOUR SELECTION
+                    </p>
+
+                    <div className="relative mt-6 h-48 overflow-hidden rounded-2xl">
+                        <Image
+                            src={selectedPackage.image}
+                            alt={selectedPackage.name}
+                            fill
+                            sizes="(max-width: 1024px) 100vw, 380px"
+                            className="object-cover"
+                        />
+                    </div>
+
+                    <h2 className="mt-5 text-2xl font-black">
+                        {selectedPackage.name}
+                    </h2>
+
+                    <p className="mt-2 text-sm text-[#817e73]">
+                        ৳{selectedPackage.price.toLocaleString("en-BD")} per person
+                    </p>
+
+                    <div className="mt-7 border-t border-[#eee7dc] pt-6">
+                        <label className="mb-3 block text-sm font-bold">
+                            Guest count
+                        </label>
+
+                        <div className="flex items-center justify-between rounded-xl border border-[#eee7dc] p-3">
+                            <button
+                                type="button"
+                                disabled={guests <= selectedPackage.minGuests}
+                                onClick={() => setGuests((value) =>
+                                    Math.max(selectedPackage.minGuests, value - 5)
+                                )}
+                                className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#f4efe5] disabled:opacity-40"
+                            >
+                                −
+                            </button>
+
+                            <span className="text-xl font-black">
+                                {guests}
+                            </span>
+
+                            <button
+                                type="button"
+                                disabled={guests >= selectedPackage.maxGuests}
+                                onClick={() => setGuests((value) =>
+                                    Math.min(selectedPackage.maxGuests, value + 5)
+                                )}
+                                className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#f4efe5] disabled:opacity-40"
+                            >
+                                +
+                            </button>
+                        </div>
+                    </div>
+
+                    <div className="mt-7 rounded-2xl bg-[#fbf8f1] p-5">
+                        <div className="flex items-center justify-between text-sm text-[#817e73]">
+                            <span>Estimated total</span>
+                            <Users size={17} />
+                        </div>
+
+                        <p className="mt-2 text-3xl font-black text-[#df513e]">
+                            ৳{totalPrice.toLocaleString("en-BD")}
+                        </p>
+
+                        <p className="mt-2 text-xs text-[#817e73]">
+                            {guests} guests × ৳{selectedPackage.price.toLocaleString("en-BD")}
+                        </p>
+                    </div>
+
+                    <div className="mt-6 flex items-start gap-3 text-xs leading-6 text-[#817e73]">
+                        <Sparkles size={17} className="mt-1 shrink-0 text-[#df513e]" />
+                        Final pricing and availability will be confirmed by our team.
+                    </div>
+                </aside>
+            </div>
+        </div>
+    );
+}
+
+export default function BookingPage() {
+    return (
+        <main className="min-h-screen bg-[#fbf8f1] pt-32 text-[#292820]">
+            <Suspense
+                fallback={
+                    <div className="flex min-h-[60vh] items-center justify-center text-sm text-[#817e73]">
+                        Loading booking details...
+                    </div>
+                }
+            >
+                <BookingForm />
+            </Suspense>
+        </main>
+    );
+}
