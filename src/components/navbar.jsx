@@ -2,17 +2,18 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowUpRight, Menu, X } from "lucide-react";
 
 import BrandLogo from "./brand-logo";
 
 const navLinks = [
-    { name: "Home", href: "#home" },
-    { name: "Our Menu", href: "#packages" },
-    { name: "Our Story", href: "#story" },
-    { name: "How It Works", href: "#how-it-works" },
-    { name: "Contact", href: "#contact" },
+    { name: "Home", href: "/" },
+    { name: "Our Menu", href: "/packages" },
+    { name: "Our Story", href: "/#story" },
+    { name: "How It Works", href: "/#how-it-works" },
+    { name: "Contact", href: "/#contact" },
 ];
 
 export default function Navbar() {
@@ -23,9 +24,9 @@ export default function Navbar() {
             <nav className="mx-auto flex max-w-7xl items-center justify-between rounded-2xl border border-[#eee7dc] bg-[#fffdf8]/95 px-5 py-3 shadow-sm shadow-[#292820]/5 backdrop-blur-xl sm:px-7">
 
                 {/* Logo */}
-                <a href="#home" aria-label="Agaricas home">
+                <Link href="/" aria-label="Agaricas home">
                     <BrandLogo />
-                </a>
+                </Link>
 
                 {/* Desktop Navigation */}
                 <div className="hidden items-center gap-8 lg:flex">
@@ -48,13 +49,13 @@ export default function Navbar() {
                 </div>
 
                 {/* Desktop CTA */}
-                <a
-                    href="#packages"
+                <Link
+                    href="/packages"
                     className="hidden items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-bold text-white transition-all duration-300 hover:-translate-y-1 hover:bg-primary-dark hover:shadow-lg hover:shadow-primary/20 lg:flex"
                 >
                     Explore Packages
                     <ArrowUpRight size={17} />
-                </a>
+                </Link>
 
                 {/* Mobile Menu Button */}
                 <button
@@ -92,14 +93,14 @@ export default function Navbar() {
                                 </motion.a>
                             ))}
 
-                            <a
-                                href="#packages"
+                            <Link
+                                href="/packages"
                                 onClick={() => setMenuOpen(false)}
                                 className="mt-5 flex items-center justify-center gap-2 rounded-full bg-primary px-5 py-4 font-bold text-white transition-colors hover:bg-primary-dark"
                             >
                                 Explore Packages
                                 <ArrowUpRight size={18} />
-                            </a>
+                            </Link>
                         </div>
                     </motion.div>
                 )}
@@ -107,4 +108,5 @@ export default function Navbar() {
         </header>
     );
 }
+
 
