@@ -1,8 +1,11 @@
 
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+
 import Navbar from "@/components/navbar";
 import CustomCursor from "@/components/custom-cursor";
+import Footer from "@/components/footer";
+import GlobalMushroomBackground from "@/components/global-mushroom-background";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -39,12 +42,22 @@ export default function RootLayout({ children }) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
-        <Navbar />
-        <CustomCursor />
-        {children}
+      <body className="relative isolate flex min-h-full flex-col">
+        <GlobalMushroomBackground />
+
+        <div className="relative z-10 flex min-h-screen flex-col">
+          <Navbar />
+          <CustomCursor />
+
+          <main className="flex-1">
+            {children}
+          </main>
+
+          <Footer />
+        </div>
       </body>
     </html>
   );
 }
+
 

@@ -106,7 +106,6 @@ svg {
   }
 }
 
-
 /* Custom cursor: desktop only */
 @media (pointer: fine) and (min-width: 1024px) {
 

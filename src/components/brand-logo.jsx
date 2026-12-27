@@ -5,7 +5,12 @@ import { motion } from "motion/react";
 
 const brandName = "Agaricas";
 
-export default function BrandLogo({ className = "" }) {
+export default function BrandLogo({
+    className = "",
+    variant = "dark",
+}) {
+    const isLight = variant === "light";
+
     return (
         <motion.div
             className={`group flex items-center gap-3 ${className}`}
@@ -110,7 +115,8 @@ export default function BrandLogo({ className = "" }) {
                     {brandName.split("").map((letter, index) => (
                         <motion.span
                             key={`${letter}-${index}`}
-                            className="inline-block text-[27px] font-black tracking-[-1.5px] text-[#292820]"
+                            className={`inline-block text-[27px] font-black tracking-[-1.5px] ${isLight ? "text-[#FFF5E8]" : "text-[#292820]"
+                                }`}
                             initial={{ opacity: 0, y: 10 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{
@@ -128,7 +134,8 @@ export default function BrandLogo({ className = "" }) {
                 </div>
 
                 <motion.span
-                    className="mt-1.5 text-[9px] font-bold tracking-[3.5px] text-[#486B50]"
+                    className={`mt-1.5 text-[9px] font-bold tracking-[3.5px] ${isLight ? "text-[#D9B58A]" : "text-[#486B50]"
+                        }`}
                     animate={{ opacity: [0.8, 1, 0.8] }}
                     transition={{
                         duration: 4,
@@ -142,5 +149,6 @@ export default function BrandLogo({ className = "" }) {
         </motion.div>
     );
 }
+
 
 
