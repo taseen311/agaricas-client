@@ -14,6 +14,13 @@ export const auth = betterAuth({
         client,
     }),
 
+    // Email and password authentication
+    emailAndPassword: {
+        enabled: true,
+        minPasswordLength: 8,
+        maxPasswordLength: 128,
+    },
+
     // User roles
     user: {
         additionalFields: {
