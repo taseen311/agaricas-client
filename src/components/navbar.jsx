@@ -3,10 +3,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowUpRight, Menu, X } from "lucide-react";
 
 import BrandLogo from "./brand-logo";
+import { authClient } from "@/lib/auth-client";
 
 const navLinks = [
     { name: "Home", href: "/" },
@@ -18,6 +20,18 @@ const navLinks = [
 
 export default function Navbar() {
     const [menuOpen, setMenuOpen] = useState(false);
+    const router = useRouter();
+
+    const { data: auth, isPending } = authClient.useSession();
+
+    const displayName =
+        auth?.user?.name?.split(" ")[0] || auth?.user?.email || "there";
+
+    async function handleSignOut() {
+        await authClient.signOut();
+        setMenuOpen(false);
+        router.refresh();
+    }
 
     return (
         <header className="fixed left-0 top-0 z-50 w-full px-4 pt-4 sm:px-6">
@@ -49,13 +63,42 @@ export default function Navbar() {
                 </div>
 
                 {/* Desktop CTA */}
-                <Link
-                    href="/packages"
-                    className="hidden items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-bold text-white transition-all duration-300 hover:-translate-y-1 hover:bg-primary-dark hover:shadow-lg hover:shadow-primary/20 lg:flex"
-                >
-                    Explore Packages
-                    <ArrowUpRight size={17} />
-                </Link>
+                <div className="hidden items-center gap-6 lg:flex">
+                    {!isPending &&
+                        (auth ? (
+                            <>
+                                <span
+                                    className="max-w-[140px] truncate text-sm font-semibold text-[#625f55]"
+                                    title={auth.user?.email}
+                                >
+                                    Hi, {displayName}
+                                </span>
+
+                                <button
+                                    type="button"
+                                    onClick={handleSignOut}
+                                    className="text-sm font-semibold text-[#625f55] transition-colors hover:text-primary"
+                                >
+                                    Sign out
+                                </button>
+                            </>
+                        ) : (
+                            <Link
+                                href="/login"
+                                className="text-sm font-semibold text-[#625f55] transition-colors hover:text-primary"
+                            >
+                                Sign in
+                            </Link>
+                        ))}
+
+                    <Link
+                        href="/packages"
+                        className="items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-bold text-white transition-all duration-300 hover:-translate-y-1 hover:bg-primary-dark hover:shadow-lg hover:shadow-primary/20 flex"
+                    >
+                        Explore Packages
+                        <ArrowUpRight size={17} />
+                    </Link>
+                </div>
 
                 {/* Mobile Menu Button */}
                 <button
@@ -92,6 +135,28 @@ export default function Navbar() {
                                     {link.name}
                                 </motion.a>
                             ))}
+
+                            {!isPending &&
+                                (auth ? (
+                                    <button
+                                        type="button"
+                                        onClick={handleSignOut}
+                                        className="border-b border-[#eee7dc] py-4 text-left text-base font-semibold text-[#292820] transition-colors hover:text-primary"
+                                    >
+                                        Sign out
+                                        <span className="ml-2 text-sm font-normal text-[#817e73]">
+                                            ({displayName})
+                                        </span>
+                                    </button>
+                                ) : (
+                                    <Link
+                                        href="/login"
+                                        onClick={() => setMenuOpen(false)}
+                                        className="border-b border-[#eee7dc] py-4 text-base font-semibold text-[#292820] transition-colors hover:text-primary"
+                                    >
+                                        Sign in
+                                    </Link>
+                                ))}
 
                             <Link
                                 href="/packages"
