@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -19,56 +19,7 @@ import {
     Sparkles,
 } from "lucide-react";
 
-const packages = [
-    {
-        id: "wedding-feast",
-        name: "Wedding Feast",
-        price: 850,
-        image: "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?w=600&q=85",
-        minGuests: 100,
-        maxGuests: 500,
-    },
-    {
-        id: "corporate-lunch",
-        name: "Corporate Lunch",
-        price: 550,
-        image: "https://images.unsplash.com/photo-1555244162-803834f70033?w=600&q=85",
-        minGuests: 30,
-        maxGuests: 200,
-    },
-    {
-        id: "family-celebration",
-        name: "Family Celebration",
-        price: 650,
-        image: "https://images.unsplash.com/photo-1515003197210-e0cd7184f8b5?w=600&q=85",
-        minGuests: 20,
-        maxGuests: 100,
-    },
-    {
-        id: "birthday-special",
-        name: "Birthday Special",
-        price: 450,
-        image: "https://images.unsplash.com/photo-1464349095431-e9a21285b5f3?w=600&q=85",
-        minGuests: 15,
-        maxGuests: 80,
-    },
-    {
-        id: "premium-buffet",
-        name: "Premium Buffet",
-        price: 1100,
-        image: "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=600&q=85",
-        minGuests: 100,
-        maxGuests: 400,
-    },
-    {
-        id: "party-platter",
-        name: "Party Platter",
-        price: 400,
-        image: "https://images.unsplash.com/photo-1547592180-85f173990554?w=600&q=85",
-        minGuests: 10,
-        maxGuests: 60,
-    },
-];
+import { fetchPackage, toPackageDetail } from "@/lib/api";
 
 function BookingForm() {
     const searchParams = useSearchParams();
@@ -76,9 +27,34 @@ function BookingForm() {
     const packageId = searchParams.get("package") || "";
     const initialGuests = Number(searchParams.get("guests")) || 100;
 
-    const selectedPackage = packages.find(
-        (item) => item.id === packageId
-    );
+    const [selectedPackage, setSelectedPackage] = useState(null);
+    const [failed, setFailed] = useState(false);
+
+    useEffect(() => {
+        const controller = new AbortController();
+
+        async function loadPackage() {
+            try {
+                const data = await fetchPackage(packageId, controller.signal);
+
+                if (!controller.signal.aborted) {
+                    setSelectedPackage(toPackageDetail(data));
+                }
+            } catch (err) {
+                if (err.name !== "AbortError" && !controller.signal.aborted) {
+                    setFailed(true);
+                }
+            }
+        }
+
+        if (packageId) {
+            loadPackage();
+        }
+
+        return () => controller.abort();
+    }, [packageId]);
+
+    const loading = Boolean(packageId) && !selectedPackage && !failed;
 
     const [formData, setFormData] = useState({
         name: "",
@@ -89,14 +65,20 @@ function BookingForm() {
         specialRequirements: "",
     });
 
-    const [guests, setGuests] = useState(() =>
-        selectedPackage
-            ? Math.min(
+    const [guests, setGuests] = useState(initialGuests);
+
+    // Adjust the guest count once the package range is known.
+    // Render-phase adjustment instead of an effect (react-hooks rule).
+    const [clampedFor, setClampedFor] = useState(null);
+    if (selectedPackage && selectedPackage !== clampedFor) {
+        setClampedFor(selectedPackage);
+        setGuests(
+            Math.min(
                 selectedPackage.maxGuests,
-                Math.max(selectedPackage.minGuests, initialGuests)
+                Math.max(selectedPackage.minGuests, guests)
             )
-            : initialGuests
-    );
+        );
+    }
 
     const [submitted, setSubmitted] = useState(false);
 
@@ -131,6 +113,19 @@ function BookingForm() {
         setSubmitted(true);
     };
 
+    if (loading) {
+        return (
+            <div className="flex min-h-[70vh] items-center justify-center px-5 text-center">
+                <div>
+                    <div className="mx-auto mb-5 h-10 w-10 animate-spin rounded-full border-2 border-[#eee7dc] border-t-[#df513e]" />
+                    <p className="text-sm font-semibold text-[#817e73]">
+                        Loading booking details...
+                    </p>
+                </div>
+            </div>
+        );
+    }
+
     if (!selectedPackage) {
         return (
             <div className="flex min-h-[70vh] items-center justify-center px-5 text-center">
@@ -139,7 +134,9 @@ function BookingForm() {
                         No package selected
                     </h1>
                     <p className="mt-3 text-sm text-[#817e73]">
-                        Please select a package before booking.
+                        {failed
+                            ? "We couldn't load this package. Please try again later."
+                            : "Please select a package before booking."}
                     </p>
                     <Link
                         href="/packages"

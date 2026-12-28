@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -18,336 +18,93 @@ import {
     Utensils,
 } from "lucide-react";
 
-const packages = [
-    {
-        id: "wedding-feast",
-        name: "Wedding Feast",
-        category: "Wedding",
-        price: 850,
-        minGuests: 100,
-        maxGuests: 500,
-        image: "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?w=1400&q=90",
-        description:
-            "An elegant dining experience designed to make your wedding celebration unforgettable. Enjoy a carefully curated menu, beautiful presentation and delicious food prepared for your special day.",
-        tag: "Popular Choice",
-        features: [
-            "Premium wedding menu",
-            "Professional catering team",
-            "Beautiful food presentation",
-            "Freshly prepared dishes",
-            "Customizable menu options",
-        ],
-        menu: [
-            {
-                category: "Welcome Drinks",
-                items: [
-                    ["Borhani", "Traditional spiced yogurt drink"],
-                    ["Fresh Lemonade", "Refreshing lemon drink"],
-                ],
-            },
-            {
-                category: "Main Course",
-                items: [
-                    ["Chicken Roast", "Classic Bengali-style chicken roast"],
-                    ["Mutton Rezala", "Rich and aromatic mutton curry"],
-                    ["Kacchi Biryani", "Traditional fragrant biryani"],
-                    ["Plain Polao", "Flavorful aromatic rice"],
-                ],
-            },
-            {
-                category: "Sides & Salad",
-                items: [
-                    ["Fresh Garden Salad", "Seasonal fresh vegetables"],
-                    ["Jali Kebab", "Crispy spiced kebab"],
-                    ["Mixed Vegetable", "Seasonal vegetable preparation"],
-                ],
-            },
-            {
-                category: "Desserts",
-                items: [
-                    ["Jorda", "Traditional sweet yellow rice"],
-                    ["Firni", "Creamy rice pudding"],
-                    ["Soft Drinks", "Assorted soft drinks"],
-                ],
-            },
-        ],
-    },
-    {
-        id: "corporate-lunch",
-        name: "Corporate Lunch",
-        category: "Corporate",
-        price: 550,
-        minGuests: 30,
-        maxGuests: 200,
-        image: "https://images.unsplash.com/photo-1555244162-803834f70033?w=1400&q=90",
-        description:
-            "Make your corporate meetings and business gatherings more enjoyable with professionally organized catering and delicious meals.",
-        tag: "Business Choice",
-        features: [
-            "Professional lunch menu",
-            "Organized food service",
-            "Freshly prepared meals",
-            "Flexible menu options",
-            "Suitable for office events",
-        ],
-        menu: [
-            {
-                category: "Welcome Drinks",
-                items: [
-                    ["Fresh Lemonade", "Chilled refreshing lemon drink"],
-                    ["Mineral Water", "Bottled drinking water"],
-                ],
-            },
-            {
-                category: "Main Course",
-                items: [
-                    ["Chicken Biryani", "Aromatic rice with chicken"],
-                    ["Chicken Curry", "Traditional chicken preparation"],
-                    ["Vegetable Fried Rice", "Rice tossed with fresh vegetables"],
-                ],
-            },
-            {
-                category: "Sides",
-                items: [
-                    ["Fresh Salad", "Seasonal vegetable salad"],
-                    ["Chicken Fry", "Crispy fried chicken"],
-                ],
-            },
-            {
-                category: "Desserts",
-                items: [
-                    ["Firni", "Traditional creamy dessert"],
-                    ["Soft Drinks", "Assorted soft drinks"],
-                ],
-            },
-        ],
-    },
-    {
-        id: "family-celebration",
-        name: "Family Celebration",
-        category: "Family",
-        price: 650,
-        minGuests: 20,
-        maxGuests: 100,
-        image: "https://images.unsplash.com/photo-1515003197210-e0cd7184f8b5?w=1400&q=90",
-        description:
-            "Bring everyone together with a delicious spread made for family gatherings, reunions and memorable moments.",
-        tag: "Family Favorite",
-        features: [
-            "Family-friendly menu",
-            "Delicious traditional dishes",
-            "Fresh ingredients",
-            "Flexible food selection",
-            "Friendly catering service",
-        ],
-        menu: [
-            {
-                category: "Welcome Drinks",
-                items: [
-                    ["Borhani", "Traditional yogurt-based drink"],
-                    ["Fresh Juice", "Seasonal fruit juice"],
-                ],
-            },
-            {
-                category: "Main Course",
-                items: [
-                    ["Chicken Roast", "Bengali-style roasted chicken"],
-                    ["Beef Bhuna", "Slow-cooked spicy beef"],
-                    ["Morog Polao", "Fragrant rice with chicken"],
-                ],
-            },
-            {
-                category: "Sides",
-                items: [
-                    ["Vegetable Curry", "Fresh seasonal vegetables"],
-                    ["Fresh Salad", "Crisp garden salad"],
-                    ["Chicken Kebab", "Grilled spiced chicken"],
-                ],
-            },
-            {
-                category: "Desserts",
-                items: [
-                    ["Jorda", "Traditional sweet rice"],
-                    ["Firni", "Creamy rice pudding"],
-                ],
-            },
-        ],
-    },
-    {
-        id: "birthday-special",
-        name: "Birthday Special",
-        category: "Birthday",
-        price: 450,
-        minGuests: 15,
-        maxGuests: 80,
-        image: "https://images.unsplash.com/photo-1464349095431-e9a21285b5f3?w=1400&q=90",
-        description:
-            "Celebrate birthdays with delightful food, joyful moments and a menu that brings everyone together.",
-        tag: "Festive Choice",
-        features: [
-            "Birthday party menu",
-            "Delicious party dishes",
-            "Fresh food preparation",
-            "Flexible menu selection",
-            "Suitable for all ages",
-        ],
-        menu: [
-            {
-                category: "Snacks",
-                items: [
-                    ["Chicken Nuggets", "Crispy bite-sized chicken"],
-                    ["French Fries", "Golden crispy potato fries"],
-                    ["Mini Sandwich", "Freshly prepared party sandwiches"],
-                ],
-            },
-            {
-                category: "Main Course",
-                items: [
-                    ["Chicken Fried Rice", "Rice tossed with chicken and vegetables"],
-                    ["Chicken Fry", "Crispy fried chicken"],
-                    ["Pasta", "Creamy party-style pasta"],
-                ],
-            },
-            {
-                category: "Desserts",
-                items: [
-                    ["Birthday Cake", "Celebration cake"],
-                    ["Chocolate Brownie", "Rich chocolate dessert"],
-                ],
-            },
-            {
-                category: "Drinks",
-                items: [
-                    ["Soft Drinks", "Assorted chilled drinks"],
-                    ["Mineral Water", "Bottled drinking water"],
-                ],
-            },
-        ],
-    },
-    {
-        id: "premium-buffet",
-        name: "Premium Buffet",
-        category: "Wedding",
-        price: 1100,
-        minGuests: 100,
-        maxGuests: 400,
-        image: "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=1400&q=90",
-        description:
-            "Experience premium buffet catering with an impressive selection of dishes, elegant presentation and exceptional food quality.",
-        tag: "Premium",
-        features: [
-            "Premium buffet selection",
-            "Elegant food presentation",
-            "Multiple menu options",
-            "Professional service team",
-            "Freshly prepared dishes",
-        ],
-        menu: [
-            {
-                category: "Welcome Drinks",
-                items: [
-                    ["Borhani", "Special traditional yogurt drink"],
-                    ["Fresh Fruit Juice", "Seasonal fruit refreshments"],
-                ],
-            },
-            {
-                category: "Main Course",
-                items: [
-                    ["Kacchi Biryani", "Premium traditional biryani"],
-                    ["Mutton Rezala", "Rich slow-cooked mutton curry"],
-                    ["Chicken Roast", "Specially marinated roast chicken"],
-                    ["Beef Bhuna", "Traditional spicy beef preparation"],
-                    ["Morog Polao", "Fragrant chicken rice"],
-                ],
-            },
-            {
-                category: "Sides & Starters",
-                items: [
-                    ["Grilled Chicken", "Herb-marinated grilled chicken"],
-                    ["Jali Kebab", "Traditional crispy kebab"],
-                    ["Fresh Salad", "Premium garden salad"],
-                    ["Mixed Vegetables", "Seasonal vegetable selection"],
-                ],
-            },
-            {
-                category: "Desserts",
-                items: [
-                    ["Jorda", "Traditional sweet rice"],
-                    ["Firni", "Creamy rice pudding"],
-                    ["Rasmalai", "Soft milk-based dessert"],
-                    ["Soft Drinks", "Assorted beverages"],
-                ],
-            },
-        ],
-    },
-    {
-        id: "party-platter",
-        name: "Party Platter",
-        category: "Party",
-        price: 400,
-        minGuests: 10,
-        maxGuests: 60,
-        image: "https://images.unsplash.com/photo-1547592180-85f173990554?w=1400&q=90",
-        description:
-            "A delightful food experience for casual parties, small celebrations and friendly get-togethers.",
-        tag: "Budget Friendly",
-        features: [
-            "Party-friendly food selection",
-            "Freshly prepared dishes",
-            "Flexible menu choices",
-            "Perfect for small gatherings",
-            "Convenient catering service",
-        ],
-        menu: [
-            {
-                category: "Starters",
-                items: [
-                    ["Chicken Nuggets", "Crispy chicken bites"],
-                    ["French Fries", "Golden potato fries"],
-                    ["Chicken Wings", "Spicy chicken wings"],
-                ],
-            },
-            {
-                category: "Main Course",
-                items: [
-                    ["Chicken Fried Rice", "Flavorful chicken fried rice"],
-                    ["Chicken Pasta", "Creamy pasta with chicken"],
-                    ["Mini Burger", "Freshly prepared mini burgers"],
-                ],
-            },
-            {
-                category: "Desserts",
-                items: [
-                    ["Brownie", "Chocolate brownie bites"],
-                    ["Mini Pastry", "Assorted mini pastries"],
-                ],
-            },
-            {
-                category: "Drinks",
-                items: [
-                    ["Soft Drinks", "Assorted chilled beverages"],
-                    ["Mineral Water", "Bottled drinking water"],
-                ],
-            },
-        ],
-    },
-];
+import { fetchPackage, toPackageDetail } from "@/lib/api";
 
 export default function PackageDetailsPage() {
+    // useParams() must sit under a Suspense boundary for prerendering
+    return (
+        <Suspense
+            fallback={
+                <main className="flex min-h-screen items-center justify-center bg-[#fbf8f1] px-5">
+                    <div className="text-center">
+                        <div className="mx-auto mb-5 h-10 w-10 animate-spin rounded-full border-2 border-[#eee7dc] border-t-[#df513e]" />
+                        <p className="text-sm font-semibold text-[#817e73]">
+                            Loading package...
+                        </p>
+                    </div>
+                </main>
+            }
+        >
+            <PackageDetails />
+        </Suspense>
+    );
+}
+
+function PackageDetails() {
     const params = useParams();
 
-    const selectedPackage = packages.find(
-        (item) => item.id === params.id
-    );
+    const [selectedPackage, setSelectedPackage] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
 
-    const [guests, setGuests] = useState(() =>
-        selectedPackage
-            ? Math.min(
+    const [guests, setGuests] = useState(100);
+
+    // Adjust the guest count once the package range is known.
+    // Render-phase adjustment instead of an effect (react-hooks rule).
+    const [clampedFor, setClampedFor] = useState(null);
+    if (selectedPackage && selectedPackage !== clampedFor) {
+        setClampedFor(selectedPackage);
+        setGuests(
+            Math.min(
                 selectedPackage.maxGuests,
-                Math.max(selectedPackage.minGuests, 100)
+                Math.max(selectedPackage.minGuests, guests)
             )
-            : 10
-    );
+        );
+    }
+
+    useEffect(() => {
+        const controller = new AbortController();
+
+        async function loadPackage() {
+            try {
+                setLoading(true);
+                setError("");
+
+                const data = await fetchPackage(params.id, controller.signal);
+
+                if (!controller.signal.aborted) {
+                    setSelectedPackage(toPackageDetail(data));
+                }
+            } catch (err) {
+                if (err.name === "AbortError") return;
+
+                if (!controller.signal.aborted) {
+                    setError(err.message || "Failed to load package");
+                }
+            } finally {
+                if (!controller.signal.aborted) {
+                    setLoading(false);
+                }
+            }
+        }
+
+        loadPackage();
+
+        return () => controller.abort();
+    }, [params.id]);
+
+    if (loading) {
+        return (
+            <main className="flex min-h-screen items-center justify-center bg-[#fbf8f1] px-5">
+                <div className="text-center">
+                    <div className="mx-auto mb-5 h-10 w-10 animate-spin rounded-full border-2 border-[#eee7dc] border-t-[#df513e]" />
+                    <p className="text-sm font-semibold text-[#817e73]">
+                        Loading package...
+                    </p>
+                </div>
+            </main>
+        );
+    }
 
     if (!selectedPackage) {
         return (
@@ -357,7 +114,7 @@ export default function PackageDetailsPage() {
                         Package not found
                     </h1>
                     <p className="mt-3 text-[#817e73]">
-                        This package may no longer be available.
+                        {error || "This package may no longer be available."}
                     </p>
                     <Link
                         href="/packages"
@@ -406,9 +163,11 @@ export default function PackageDetailsPage() {
 
                                 <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
 
-                                <span className="absolute bottom-7 left-7 rounded-full bg-white/90 px-5 py-2.5 text-xs font-bold text-[#292820] backdrop-blur">
-                                    {selectedPackage.tag}
-                                </span>
+                                {selectedPackage.tag && (
+                                    <span className="absolute bottom-7 left-7 rounded-full bg-white/90 px-5 py-2.5 text-xs font-bold text-[#292820] backdrop-blur">
+                                        {selectedPackage.tag}
+                                    </span>
+                                )}
                             </div>
 
                             <div className="mt-9">
@@ -435,7 +194,8 @@ export default function PackageDetailsPage() {
                         </motion.div>
 
                         {/* Features */}
-                        <div className="mt-12 rounded-[2rem] border border-[#eee7dc] bg-white p-7 sm:p-9">
+                        {selectedPackage.features.length > 0 && (
+                            <div className="mt-12 rounded-[2rem] border border-[#eee7dc] bg-white p-7 sm:p-9">
                             <div className="mb-7 flex items-center gap-3">
                                 <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#eecb70]/20 text-[#a17a29]">
                                     <Sparkles size={20} />
@@ -466,8 +226,10 @@ export default function PackageDetailsPage() {
                                 ))}
                             </div>
                         </div>
+                        )}
 
                         {/* Package Menu */}
+                        {selectedPackage.menu.length > 0 && (
                         <div className="mt-8 rounded-[2rem] border border-[#eee7dc] bg-white p-7 sm:p-9">
                             <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
                                 <div className="flex items-center gap-3">
@@ -515,9 +277,12 @@ export default function PackageDetailsPage() {
                                                             <h4 className="text-sm font-bold">
                                                                 {name}
                                                             </h4>
-                                                            <p className="mt-1 text-xs leading-5 text-[#817e73]">
-                                                                {description}
-                                                            </p>
+
+                                                            {description && (
+                                                                <p className="mt-1 text-xs leading-5 text-[#817e73]">
+                                                                    {description}
+                                                                </p>
+                                                            )}
                                                         </div>
                                                     </div>
                                                 </div>
@@ -535,6 +300,7 @@ export default function PackageDetailsPage() {
                                 </p>
                             </div>
                         </div>
+                        )}
                     </div>
 
                     {/* Booking Calculator */}

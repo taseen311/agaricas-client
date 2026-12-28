@@ -1,0 +1,122 @@
+
+// Browser-safe API client for the agaricas-server backend.
+// NOTE: unlike the other modules in this folder, this file must never
+// import "server-only" — it runs in client components.
+
+const API_BASE =
+    process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+
+// Maps the UI sort values to the server's sort options
+const SORT_OPTIONS = {
+    featured: "newest",
+    low: "price_asc",
+    high: "price_desc",
+};
+
+async function getJson(url, signal) {
+    const response = await fetch(url, { signal });
+
+    const payload = await response.json().catch(() => null);
+
+    if (!response.ok || !payload?.success) {
+        throw new Error(payload?.message || "Request failed");
+    }
+
+    return payload;
+}
+
+// GET /api/packages — list with search, category filter and sorting
+export async function fetchPackages(
+    {
+        search = "",
+        category = "",
+        sort = "featured",
+        featured = false,
+        limit = 50,
+    } = {},
+    signal
+) {
+    const params = new URLSearchParams({
+        limit: String(limit),
+        sort: SORT_OPTIONS[sort] || sort,
+    });
+
+    if (search.trim()) params.set("search", search.trim());
+    if (category && category !== "All") params.set("category", category);
+    if (featured) params.set("featured", "true");
+
+    const payload = await getJson(
+        `${API_BASE}/api/packages?${params.toString()}`,
+        signal
+    );
+
+    return {
+        packages: payload.data || [],
+        pagination: payload.pagination,
+    };
+}
+
+// GET /api/packages/:idOrSlug — single package
+export async function fetchPackage(idOrSlug, signal) {
+    const payload = await getJson(
+        `${API_BASE}/api/packages/${encodeURIComponent(idOrSlug)}`,
+        signal
+    );
+
+    return payload.data;
+}
+
+// View model for package cards (list page, featured section)
+export function toPackageCard(pkg) {
+    const hasGuestRange =
+        Number.isFinite(pkg.minGuests) && Number.isFinite(pkg.maxGuests);
+
+    return {
+        id: pkg.slug || String(pkg._id),
+        name: pkg.name,
+        category: pkg.category,
+        price: pkg.price,
+        guests: hasGuestRange
+            ? `${pkg.minGuests}–${pkg.maxGuests} guests`
+            : "Flexible guest count",
+        image: pkg.image,
+        description: pkg.description,
+        tag: pkg.tag || "",
+    };
+}
+
+// View model for the package detail page and booking summary.
+// Normalizes the menu shape: items may be strings, [name, description]
+// tuples or { name, description } objects depending on how they were seeded.
+export function toPackageDetail(pkg) {
+    const menuItems = Array.isArray(pkg.menuItems) ? pkg.menuItems : [];
+
+    return {
+        id: pkg.slug || String(pkg._id),
+        name: pkg.name,
+        category: pkg.category,
+        price: pkg.price,
+        minGuests: Number.isFinite(pkg.minGuests) ? pkg.minGuests : 10,
+        maxGuests: Number.isFinite(pkg.maxGuests) ? pkg.maxGuests : 10000,
+        image: pkg.image,
+        description: pkg.description,
+        tag: pkg.tag || "",
+        features: Array.isArray(pkg.features) ? pkg.features : [],
+        menu: menuItems.map((section) => ({
+            category: section.category || "Menu",
+            items: (Array.isArray(section.items) ? section.items : []).map(
+                (item) => {
+                    if (Array.isArray(item)) {
+                        return [item[0] ?? "", item[1] ?? ""];
+                    }
+
+                    if (item && typeof item === "object") {
+                        return [item.name ?? "", item.description ?? ""];
+                    }
+
+                    return [String(item ?? ""), ""];
+                }
+            ),
+        })),
+    };
+}

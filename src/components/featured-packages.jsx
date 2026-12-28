@@ -1,49 +1,48 @@
 
 "use client";
 
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { motion } from "motion/react";
 import { ArrowUpRight, Users } from "lucide-react";
 
-const packages = [
-    {
-        id: 1,
-        category: "MOST POPULAR",
-        name: "The Signature Feast",
-        description:
-            "A thoughtfully curated spread for celebrations filled with great food and good company.",
-        price: "৳850",
-        guests: "20–50 guests",
-        image:
-            "https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=1000&q=85",
-        imageAlt: "A beautifully arranged feast with fresh dishes",
-    },
-    {
-        id: 2,
-        category: "INTIMATE GATHERINGS",
-        name: "The Garden Table",
-        description:
-            "Fresh flavours, colourful dishes and a relaxed dining experience for special moments.",
-        price: "৳650",
-        guests: "10–30 guests",
-        image:
-            "https://images.unsplash.com/photo-1515003197210-e0cd7184f8b5?auto=format&fit=crop&w=1000&q=85",
-        imageAlt: "Freshly prepared food served for a gathering",
-    },
-    {
-        id: 3,
-        category: "GRAND CELEBRATIONS",
-        name: "The Grand Celebration",
-        description:
-            "An abundant catering experience designed to make your bigger occasions memorable.",
-        price: "৳1,200",
-        guests: "50–150 guests",
-        image:
-            "https://images.unsplash.com/photo-1555244162-803834f70033?auto=format&fit=crop&w=1000&q=85",
-        imageAlt: "Elegant catering buffet arranged for an event",
-    },
-];
+import { fetchPackages, toPackageCard } from "@/lib/api";
 
 export default function FeaturedPackages() {
+    const [packages, setPackages] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [failed, setFailed] = useState(false);
+
+    useEffect(() => {
+        const controller = new AbortController();
+
+        async function loadFeatured() {
+            try {
+                const { packages } = await fetchPackages(
+                    { featured: true, limit: 3 },
+                    controller.signal
+                );
+
+                if (!controller.signal.aborted) {
+                    setPackages(packages.map(toPackageCard));
+                    setFailed(false);
+                }
+            } catch (err) {
+                if (err.name !== "AbortError" && !controller.signal.aborted) {
+                    setFailed(true);
+                }
+            } finally {
+                if (!controller.signal.aborted) {
+                    setLoading(false);
+                }
+            }
+        }
+
+        loadFeatured();
+
+        return () => controller.abort();
+    }, []);
+
     return (
         <section
             id="packages"
@@ -79,6 +78,32 @@ export default function FeaturedPackages() {
                 </motion.div>
 
                 {/* Package Cards */}
+                {loading ? (
+                    <div
+                        className="grid gap-7 md:grid-cols-2 lg:grid-cols-3"
+                        aria-hidden="true"
+                    >
+                        {Array.from({ length: 3 }).map((_, index) => (
+                            <div
+                                key={index}
+                                className="overflow-hidden rounded-[24px] border border-[#eee7dc] bg-white shadow-sm animate-pulse"
+                            >
+                                <div className="h-64 bg-[#eee7dc]" />
+                                <div className="space-y-3 p-6 sm:p-7">
+                                    <div className="h-7 w-2/3 rounded bg-[#eee7dc]" />
+                                    <div className="h-4 rounded bg-[#f4efe5]" />
+                                    <div className="h-4 w-5/6 rounded bg-[#f4efe5]" />
+                                    <div className="mt-6 h-10 rounded-full bg-[#f4efe5]" />
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                ) : failed ? (
+                    <p className="rounded-3xl border border-dashed border-[#d9d0c2] py-14 text-center text-sm text-[#817e73]">
+                        Featured packages are unavailable right now. Please
+                        check back soon.
+                    </p>
+                ) : (
                 <div className="grid gap-7 md:grid-cols-2 lg:grid-cols-3">
                     {packages.map((item, index) => (
                         <motion.article
@@ -93,12 +118,12 @@ export default function FeaturedPackages() {
                             <div className="relative h-64 overflow-hidden">
                                 <img
                                     src={item.image}
-                                    alt={item.imageAlt}
+                                    alt={item.description}
                                     className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                                 />
 
                                 <span className="absolute left-5 top-5 rounded-full bg-white/95 px-4 py-2 text-[10px] font-extrabold tracking-[1.5px] text-secondary shadow-sm backdrop-blur">
-                                    {item.category}
+                                    {(item.tag || item.category).toUpperCase()}
                                 </span>
                             </div>
 
@@ -128,7 +153,7 @@ export default function FeaturedPackages() {
                                         </span>
 
                                         <p className="mt-1 text-2xl font-black text-primary">
-                                            {item.price}
+                                            ৳{Number(item.price).toLocaleString("en-BD")}
                                             <span className="ml-1 text-xs font-medium text-[#817e73]">
                                                 / person
                                             </span>
@@ -141,17 +166,18 @@ export default function FeaturedPackages() {
                                     </div>
                                 </div>
 
-                                <a
-                                    href="#contact"
+                                <Link
+                                    href={`/packages/${item.id}`}
                                     className="mt-7 flex w-full items-center justify-center gap-2 rounded-full border border-[#486b50]/20 bg-[#f8f7f0] px-5 py-3.5 text-sm font-bold text-secondary transition-all duration-300 hover:border-secondary hover:bg-secondary hover:text-white"
                                 >
                                     Explore Package
                                     <ArrowUpRight size={17} />
-                                </a>
+                                </Link>
                             </div>
                         </motion.article>
                     ))}
                 </div>
+                )}
 
                 {/* Bottom CTA */}
                 <motion.div
@@ -161,13 +187,13 @@ export default function FeaturedPackages() {
                     transition={{ duration: 0.6 }}
                     className="mt-12 text-center"
                 >
-                    <a
+                    <Link
                         href="/packages"
                         className="inline-flex items-center gap-2 rounded-full bg-primary px-7 py-4 text-sm font-bold text-white transition-all duration-300 hover:-translate-y-1 hover:bg-primary-dark"
                     >
                         View All Packages
                         <ArrowUpRight size={18} />
-                    </a>
+                    </Link>
                 </motion.div>
             </div>
         </section>

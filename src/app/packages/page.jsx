@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "motion/react";
@@ -14,68 +14,7 @@ import {
     PackageOpen,
 } from "lucide-react";
 
-const packages = [
-    {
-        id: "wedding-feast",
-        name: "Wedding Feast",
-        category: "Wedding",
-        price: 850,
-        guests: "100–500 guests",
-        image: "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?w=1000&q=85",
-        description: "An elegant dining experience for your special day.",
-        tag: "Popular",
-    },
-    {
-        id: "corporate-lunch",
-        name: "Corporate Lunch",
-        category: "Corporate",
-        price: 550,
-        guests: "30–200 guests",
-        image: "https://images.unsplash.com/photo-1555244162-803834f70033?w=1000&q=85",
-        description: "Professional catering for meetings and office events.",
-        tag: "Business Choice",
-    },
-    {
-        id: "family-celebration",
-        name: "Family Celebration",
-        category: "Family",
-        price: 650,
-        guests: "20–100 guests",
-        image: "https://images.unsplash.com/photo-1515003197210-e0cd7184f8b5?w=1000&q=85",
-        description: "Delicious food for memorable family gatherings.",
-        tag: "Family Favorite",
-    },
-    {
-        id: "birthday-special",
-        name: "Birthday Special",
-        category: "Birthday",
-        price: 450,
-        guests: "15–80 guests",
-        image: "https://images.unsplash.com/photo-1464349095431-e9a21285b5f3?w=1000&q=85",
-        description: "Make every birthday celebration extra special.",
-        tag: "Festive",
-    },
-    {
-        id: "premium-buffet",
-        name: "Premium Buffet",
-        category: "Wedding",
-        price: 1100,
-        guests: "100–400 guests",
-        image: "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=1000&q=85",
-        description: "A premium buffet experience with delightful dishes.",
-        tag: "Premium",
-    },
-    {
-        id: "party-platter",
-        name: "Party Platter",
-        category: "Party",
-        price: 400,
-        guests: "10–60 guests",
-        image: "https://images.unsplash.com/photo-1547592180-85f173990554?w=1000&q=85",
-        description: "A delightful selection for casual parties and get-togethers.",
-        tag: "Budget Friendly",
-    },
-];
+import { fetchPackages, toPackageCard } from "@/lib/api";
 
 const categories = [
     "All",
@@ -91,28 +30,44 @@ export default function PackagesPage() {
     const [category, setCategory] = useState("All");
     const [sort, setSort] = useState("featured");
 
-    const filteredPackages = useMemo(() => {
-        const result = packages.filter((item) => {
-            const matchesSearch =
-                item.name.toLowerCase().includes(search.toLowerCase()) ||
-                item.description.toLowerCase().includes(search.toLowerCase());
+    const [packages, setPackages] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+    const [attempt, setAttempt] = useState(0);
 
-            const matchesCategory =
-                category === "All" || item.category === category;
+    useEffect(() => {
+        const controller = new AbortController();
 
-            return matchesSearch && matchesCategory;
-        });
+        async function loadPackages() {
+            try {
+                setLoading(true);
+                setError("");
 
-        if (sort === "low") {
-            result.sort((a, b) => a.price - b.price);
+                const { packages } = await fetchPackages(
+                    { search, category, sort },
+                    controller.signal
+                );
+
+                setPackages(packages.map(toPackageCard));
+            } catch (err) {
+                if (err.name === "AbortError") return;
+
+                setError(err.message || "Failed to load packages");
+            } finally {
+                if (!controller.signal.aborted) {
+                    setLoading(false);
+                }
+            }
         }
 
-        if (sort === "high") {
-            result.sort((a, b) => b.price - a.price);
-        }
+        // Debounce typing in the search box; category and sort load instantly
+        const timer = setTimeout(loadPackages, search ? 300 : 0);
 
-        return result;
-    }, [search, category, sort]);
+        return () => {
+            clearTimeout(timer);
+            controller.abort();
+        };
+    }, [search, category, sort, attempt]);
 
     return (
         <main className="min-h-screen bg-[#fbf8f1] text-[#292820]">
@@ -225,18 +180,64 @@ export default function PackagesPage() {
                 {/* Results Count */}
                 <div className="mb-6 flex items-center justify-between">
                     <p className="text-sm text-[#817e73]">
-                        Showing{" "}
-                        <span className="font-bold text-[#292820]">
-                            {filteredPackages.length}
-                        </span>{" "}
-                        packages
+                        {loading ? (
+                            "Loading packages..."
+                        ) : (
+                            <>
+                                Showing{" "}
+                                <span className="font-bold text-[#292820]">
+                                    {packages.length}
+                                </span>{" "}
+                                packages
+                            </>
+                        )}
                     </p>
                 </div>
 
                 {/* Package Cards */}
-                {filteredPackages.length > 0 ? (
+                {loading ? (
+                    <div
+                        className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3"
+                        aria-hidden="true"
+                    >
+                        {Array.from({ length: 6 }).map((_, index) => (
+                            <div
+                                key={index}
+                                className="overflow-hidden rounded-[1.7rem] border border-[#eee7dc] bg-white animate-pulse"
+                            >
+                                <div className="h-64 bg-[#eee7dc]" />
+                                <div className="space-y-3 p-6">
+                                    <div className="h-6 w-2/3 rounded bg-[#eee7dc]" />
+                                    <div className="h-4 rounded bg-[#f4efe5]" />
+                                    <div className="h-4 w-5/6 rounded bg-[#f4efe5]" />
+                                    <div className="mt-5 h-10 rounded-full bg-[#f4efe5]" />
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                ) : error ? (
+                    <div className="rounded-3xl border border-dashed border-[#d9d0c2] py-24 text-center">
+                        <PackageOpen
+                            className="mx-auto mb-4 text-[#817e73]"
+                            size={35}
+                        />
+
+                        <h3 className="text-xl font-bold">
+                            Couldn&apos;t load packages
+                        </h3>
+
+                        <p className="mt-2 text-sm text-[#817e73]">{error}</p>
+
+                        <button
+                            onClick={() => setAttempt((value) => value + 1)}
+                            className="mt-5 rounded-full bg-[#df513e] px-6 py-3 text-sm font-bold text-white"
+                        >
+                            Try again
+                        </button>
+                    </div>
+                ) : packages.length > 0 ? (
                     <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
-                        {filteredPackages.map((item, index) => (
+                        {packages.map((item, index) => (
                             <motion.article
                                 key={item.id}
                                 initial={{ opacity: 0, y: 30 }}
@@ -259,9 +260,11 @@ export default function PackagesPage() {
 
                                     <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
 
-                                    <span className="absolute left-5 top-5 rounded-full bg-white/90 px-4 py-2 text-xs font-bold text-[#292820] backdrop-blur">
-                                        {item.tag}
-                                    </span>
+                                    {item.tag && (
+                                        <span className="absolute left-5 top-5 rounded-full bg-white/90 px-4 py-2 text-xs font-bold text-[#292820] backdrop-blur">
+                                            {item.tag}
+                                        </span>
+                                    )}
 
                                     <span className="absolute bottom-5 left-5 rounded-full bg-[#486b50] px-4 py-2 text-xs font-semibold text-white">
                                         {item.category}
