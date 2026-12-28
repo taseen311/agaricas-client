@@ -171,7 +171,7 @@ function ArrowIcon() {
     );
 }
 
-export default function Footer() {
+export default function Footer({ year }) {
     return (
         <footer className="relative isolate overflow-hidden bg-[#292820] text-[#fbf8f1]">
 
@@ -376,7 +376,7 @@ export default function Footer() {
                 {/* Bottom bar */}
                 <div className="flex flex-col justify-between gap-4 border-t border-white/10 py-7 sm:flex-row sm:items-center">
                     <p className="text-xs text-white/50">
-                        © {new Date().getFullYear()} Agaricas Cloud Kitchen.
+                        © {year} Agaricas Cloud Kitchen.
                         All rights reserved.
                     </p>
 

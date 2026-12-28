@@ -1,11 +1,20 @@
 
 import { Geist, Geist_Mono } from "next/font/google";
+import { cacheLife } from "next/cache";
 import "./globals.css";
 
 import Navbar from "@/components/navbar";
 import CustomCursor from "@/components/custom-cursor";
 import Footer from "@/components/footer";
 import GlobalMushroomBackground from "@/components/global-mushroom-background";
+
+// Copyright year is read once on the server and cached — a client
+// component calling new Date() during render fails prerendering.
+async function getCopyrightYear() {
+    "use cache";
+    cacheLife("max");
+    return new Date().getFullYear();
+}
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -36,7 +45,9 @@ export const metadata = {
   ],
 };
 
-export default function RootLayout({ children }) {
+export default async function RootLayout({ children }) {
+  const copyrightYear = await getCopyrightYear();
+
   return (
     <html
       lang="en"
@@ -53,7 +64,7 @@ export default function RootLayout({ children }) {
             {children}
           </main>
 
-          <Footer />
+          <Footer year={copyrightYear} />
         </div>
       </body>
     </html>
