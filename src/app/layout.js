@@ -42,7 +42,7 @@ export default function RootLayout({ children }) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="relative isolate flex min-h-full flex-col">
+      <body className="relative min-h-screen">
         <GlobalMushroomBackground />
 
         <div className="relative z-10 flex min-h-screen flex-col">
@@ -59,5 +59,6 @@ export default function RootLayout({ children }) {
     </html>
   );
 }
+
 
 
