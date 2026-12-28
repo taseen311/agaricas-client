@@ -30,7 +30,7 @@ Next.js 16.5.3 (App Router) client for "Agaricas Cloud Kitchen". Plain JavaScrip
 
 - Single package; all app code under `src/`. Alias `@/*` → `./src/*` (`jsconfig.json`).
 - Sibling backend `../agaricas-server` (Express, port 5000, CORS locked to `localhost:3000`): `npm run dev` to run it, `npm run seed` to (re)seed the packages collection — idempotent upsert by slug/name. The client reads its base URL from `NEXT_PUBLIC_API_URL` in `.env.local`.
-- `src/lib/api.js` is the browser-safe API client plus view-model mappers (`toPackageCard`, `toPackageDetail` — the mappers normalize seeded menu-item shapes, so keep them tolerant). Package consumers: homepage `featured-packages`, `/packages`, `/packages/[id]`, `/booking`.
+- `src/lib/api.js` is the browser-safe API client plus view-model mappers (`toPackageCard`, `toPackageDetail` — the mappers normalize seeded menu-item shapes, so keep them tolerant) and authenticated calls (`createBooking` fetches a JWT via `authClient.token()` per request). Package consumers: homepage `featured-packages`, `/packages`, `/packages/[id]`, `/booking`.
 - Everything else in `src/lib/` imports `server-only` — never import those from client components.
 - `src/app/layout.js` already renders `Navbar`, `Footer`, `CustomCursor`, and `GlobalMushroomBackground` on every page — don't re-add them in pages. (`src/app/page.js` currently re-renders Navbar/CustomCursor, duplicating them; drop the page-level copies when editing that file.)
 - Remote images are allowlisted to `images.unsplash.com` in `next.config.mjs` — other hosts must be added there. Several components still use raw `<img>` (source of the lint warnings).
@@ -44,4 +44,6 @@ Next.js 16.5.3 (App Router) client for "Agaricas Cloud Kitchen". Plain JavaScrip
 ## Auth & environment
 
 - `.env.local` required at runtime: `MONGODB_URI`, `DB_NAME` (both hard-throw when `src/lib/mongodb.js` is imported), `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `NEXT_PUBLIC_API_URL`.
-- `src/lib/auth.js` (server-only) = Better Auth + MongoDB adapter + JWT plugin. JWT payload is `{ id, email, role }` with `role` defaulting to `customer` — consumed by the sibling backend `../agaricas-server` (Express + `jose`, verifies via the Better Auth JWKS endpoint). One catch-all route: `src/app/api/auth/[...all]/route.js`. Client wrapper `src/lib/auth-client.js` exists; no sign-in UI yet.
+- `src/lib/auth.js` (server-only) = Better Auth + MongoDB adapter + JWT plugin. JWT payload is `{ id, email, role }` with `role` defaulting to `customer` — consumed by the sibling backend `../agaricas-server` (Express + `jose`, verifies via the Better Auth JWKS endpoint). One catch-all route: `src/app/api/auth/[...all]/route.js`. Client wrapper: `src/lib/auth-client.js`.
+- Auth UI: `/login` page (email/password + Google, sign-in/sign-up toggle, `?next=` redirect support); navbar shows session state via `authClient.useSession()`. Google OAuth needs the redirect URI `http://localhost:3000/api/auth/callback/google` registered in Google Console.
+- Booking requires auth: `/booking` gates on session and `POST /api/bookings` needs a Bearer JWT. Backend endpoints: `POST /api/bookings` (any signed-in user), `GET /api/bookings/my`, `GET /api/bookings` (admin/catering_manager only).

@@ -3,6 +3,8 @@
 // NOTE: unlike the other modules in this folder, this file must never
 // import "server-only" — it runs in client components.
 
+import { authClient } from "./auth-client";
+
 const API_BASE =
     process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
@@ -62,6 +64,45 @@ export async function fetchPackage(idOrSlug, signal) {
         `${API_BASE}/api/packages/${encodeURIComponent(idOrSlug)}`,
         signal
     );
+
+    return payload.data;
+}
+
+// Bearer token from the Better Auth session (JWT plugin /token endpoint)
+async function authHeaders() {
+    const { data, error } = await authClient.token();
+
+    if (error || !data?.token) {
+        const authError = new Error("Sign in required");
+        authError.status = 401;
+        throw authError;
+    }
+
+    return { Authorization: `Bearer ${data.token}` };
+}
+
+// POST /api/bookings — requires an authenticated session
+export async function createBooking(booking) {
+    const headers = await authHeaders();
+
+    const response = await fetch(`${API_BASE}/api/bookings`, {
+        method: "POST",
+        headers: {
+            ...headers,
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify(booking),
+    });
+
+    const payload = await response.json().catch(() => null);
+
+    if (!response.ok || !payload?.success) {
+        const requestError = new Error(
+            payload?.message || "Failed to submit booking"
+        );
+        requestError.status = response.status;
+        throw requestError;
+    }
 
     return payload.data;
 }

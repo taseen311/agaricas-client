@@ -4,11 +4,12 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { motion } from "motion/react";
 import {
     ArrowLeft,
+    ArrowUpRight,
     CalendarDays,
     MapPin,
     Users,
@@ -19,13 +20,17 @@ import {
     Sparkles,
 } from "lucide-react";
 
-import { fetchPackage, toPackageDetail } from "@/lib/api";
+import { createBooking, fetchPackage, toPackageDetail } from "@/lib/api";
+import { authClient } from "@/lib/auth-client";
 
 function BookingForm() {
+    const router = useRouter();
     const searchParams = useSearchParams();
 
     const packageId = searchParams.get("package") || "";
     const initialGuests = Number(searchParams.get("guests")) || 100;
+
+    const { data: auth, isPending: authPending } = authClient.useSession();
 
     const [selectedPackage, setSelectedPackage] = useState(null);
     const [failed, setFailed] = useState(false);
@@ -54,7 +59,9 @@ function BookingForm() {
         return () => controller.abort();
     }, [packageId]);
 
-    const loading = Boolean(packageId) && !selectedPackage && !failed;
+    const loading =
+        authPending ||
+        (Boolean(packageId) && !selectedPackage && !failed);
 
     const [formData, setFormData] = useState({
         name: "",
@@ -81,6 +88,9 @@ function BookingForm() {
     }
 
     const [submitted, setSubmitted] = useState(false);
+    const [submitting, setSubmitting] = useState(false);
+    const [submitError, setSubmitError] = useState("");
+    const [bookingRef, setBookingRef] = useState("");
 
     const totalPrice = selectedPackage
         ? selectedPackage.price * guests
@@ -93,24 +103,37 @@ function BookingForm() {
         }));
     };
 
-    const handleSubmit = (e) => {
+    const loginUrl = `/booking?package=${encodeURIComponent(packageId)}&guests=${guests}`;
+
+    const handleSubmit = async (e) => {
         e.preventDefault();
 
-        if (!selectedPackage) return;
+        if (!selectedPackage || submitting) return;
 
-        const bookingRequest = {
-            ...formData,
-            packageId: selectedPackage.id,
-            packageName: selectedPackage.name,
-            guests,
-            estimatedTotal: totalPrice,
-            status: "pending",
-            createdAt: new Date().toISOString(),
-        };
+        setSubmitError("");
+        setSubmitting(true);
 
-        console.log("Booking request:", bookingRequest);
+        try {
+            const booking = await createBooking({
+                ...formData,
+                packageId: selectedPackage.id,
+                guests,
+            });
 
-        setSubmitted(true);
+            setBookingRef(String(booking._id).slice(-8).toUpperCase());
+            setSubmitted(true);
+        } catch (err) {
+            if (err.status === 401) {
+                router.push(`/login?next=${encodeURIComponent(loginUrl)}`);
+                return;
+            }
+
+            setSubmitError(
+                err.message || "Failed to submit booking. Please try again."
+            );
+        } finally {
+            setSubmitting(false);
+        }
     };
 
     if (loading) {
@@ -167,15 +190,19 @@ function BookingForm() {
                     </h1>
 
                     <p className="mt-4 leading-7 text-[#817e73]">
-                        Your booking request has been prepared. In the
-                        connected application, it will be sent to the
-                        catering manager for review.
+                        Your booking request has been sent to our catering
+                        team. We&apos;ll review the details and get back to
+                        you shortly.
                     </p>
 
-                    <p className="mt-4 rounded-xl bg-[#fbf8f1] p-4 text-sm text-[#817e73]">
-                        Current demo: this request is only stored in the
-                        browser session state and console, not in the database.
-                    </p>
+                    {bookingRef && (
+                        <p className="mt-4 rounded-xl bg-[#fbf8f1] p-4 text-sm text-[#817e73]">
+                            Reference:{" "}
+                            <span className="font-bold text-[#292820]">
+                                #{bookingRef}
+                            </span>
+                        </p>
+                    )}
 
                     <Link
                         href="/packages"
@@ -184,6 +211,39 @@ function BookingForm() {
                         Back to packages
                     </Link>
                 </motion.div>
+            </div>
+        );
+    }
+
+    if (!auth) {
+        return (
+            <div className="flex min-h-[70vh] items-center justify-center px-5 text-center">
+                <div>
+                    <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-[#df513e]/10">
+                        <User size={30} className="text-[#df513e]" />
+                    </div>
+
+                    <h1 className="text-3xl font-black">
+                        Sign in to book
+                    </h1>
+
+                    <p className="mx-auto mt-3 max-w-sm text-sm leading-6 text-[#817e73]">
+                        Please sign in or create a free account so we know
+                        who to send the booking confirmation to.
+                    </p>
+
+                    <Link
+                        href={`/login?next=${encodeURIComponent(loginUrl)}`}
+                        className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#df513e] px-7 py-3.5 font-bold text-white shadow-lg shadow-[#df513e]/20 transition-all hover:-translate-y-1 hover:bg-[#c94332]"
+                    >
+                        Sign in to continue
+                        <ArrowUpRight size={17} />
+                    </Link>
+
+                    <p className="mt-4 text-xs text-[#817e73]">
+                        Your package selection will be waiting for you.
+                    </p>
+                </div>
             </div>
         );
     }
@@ -333,11 +393,21 @@ function BookingForm() {
                         />
                     </div>
 
+                    {submitError && (
+                        <div
+                            role="alert"
+                            className="mt-6 rounded-xl border border-[#df513e]/20 bg-[#df513e]/5 px-4 py-3 text-sm font-semibold text-[#c94332]"
+                        >
+                            {submitError}
+                        </div>
+                    )}
+
                     <button
                         type="submit"
-                        className="mt-9 flex w-full items-center justify-center gap-3 rounded-full bg-[#df513e] px-6 py-4 font-bold text-white shadow-lg shadow-[#df513e]/20 transition-all hover:-translate-y-1 hover:bg-[#c94332]"
+                        disabled={submitting}
+                        className="mt-9 flex w-full items-center justify-center gap-3 rounded-full bg-[#df513e] px-6 py-4 font-bold text-white shadow-lg shadow-[#df513e]/20 transition-all hover:-translate-y-1 hover:bg-[#c94332] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
                     >
-                        Submit booking request
+                        {submitting ? "Sending request..." : "Submit booking request"}
                         <ArrowLeft className="rotate-180" size={18} />
                     </button>
 
