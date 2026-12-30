@@ -1,3 +1,4 @@
+
 import "server-only";
 
 import { betterAuth } from "better-auth";
@@ -7,9 +8,11 @@ import { jwt } from "better-auth/plugins";
 import { client, db } from "./mongodb.js";
 
 export const auth = betterAuth({
+    // Better Auth configuration
     baseURL: process.env.BETTER_AUTH_URL,
     secret: process.env.BETTER_AUTH_SECRET,
 
+    // MongoDB database connection
     database: mongodbAdapter(db, {
         client,
     }),
@@ -21,11 +24,19 @@ export const auth = betterAuth({
         maxPasswordLength: 128,
     },
 
-    // User roles
+    // Google authentication
+    socialProviders: {
+        google: {
+            clientId: process.env.GOOGLE_CLIENT_ID,
+            clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+        },
+    },
+
+    // User role configuration
     user: {
         additionalFields: {
             role: {
-                type: ["customer", "catering_manager", "admin"],
+                type: "string",
                 required: false,
                 defaultValue: "customer",
                 input: false,
@@ -33,7 +44,7 @@ export const auth = betterAuth({
         },
     },
 
-    // JWT for Express API authentication
+    // JWT plugin for Express server authentication
     plugins: [
         jwt({
             jwt: {
