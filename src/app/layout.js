@@ -7,13 +7,14 @@ import Navbar from "@/components/navbar";
 import CustomCursor from "@/components/custom-cursor";
 import Footer from "@/components/footer";
 import GlobalMushroomBackground from "@/components/global-mushroom-background";
+import CateringAssistant from "@/components/catering-assistant";
 
 // Copyright year is read once on the server and cached — a client
 // component calling new Date() during render fails prerendering.
 async function getCopyrightYear() {
-    "use cache";
-    cacheLife("max");
-    return new Date().getFullYear();
+  "use cache";
+  cacheLife("max");
+  return new Date().getFullYear();
 }
 
 const geistSans = Geist({
@@ -65,6 +66,7 @@ export default async function RootLayout({ children }) {
           </main>
 
           <Footer year={copyrightYear} />
+          <CateringAssistant />
         </div>
       </body>
     </html>

@@ -6,6 +6,7 @@ import Link from "next/link";
 
 const galleryItems = [
     {
+        id: "beautifully-set-tables",
         title: "Beautifully Set Tables",
         category: "EVENT EXPERIENCE",
         image:
@@ -13,6 +14,7 @@ const galleryItems = [
         className: "md:col-span-2 md:row-span-2",
     },
     {
+        id: "a-feast-to-remember",
         title: "A Feast to Remember",
         category: "FOOD PRESENTATION",
         image:
@@ -20,6 +22,7 @@ const galleryItems = [
         className: "",
     },
     {
+        id: "fresh-from-the-kitchen",
         title: "Fresh from the Kitchen",
         category: "OUR KITCHEN",
         image:
@@ -27,6 +30,7 @@ const galleryItems = [
         className: "",
     },
     {
+        id: "made-for-every-gathering",
         title: "Made for Every Gathering",
         category: "CATERING MOMENTS",
         image:
@@ -34,6 +38,7 @@ const galleryItems = [
         className: "",
     },
     {
+        id: "the-art-of-good-food",
         title: "The Art of Good Food",
         category: "FOOD & DETAILS",
         image:
@@ -86,7 +91,7 @@ export default function EventGallery() {
                 <div className="grid auto-rows-[230px] grid-cols-1 gap-4 sm:grid-cols-2 md:auto-rows-[250px] md:grid-cols-3 lg:auto-rows-[280px] lg:gap-5">
                     {galleryItems.map((item, index) => (
                         <motion.article
-                            key={item.title}
+                            key={item.id}
                             initial={{ opacity: 0, y: 45 }}
                             whileInView={{ opacity: 1, y: 0 }}
                             viewport={{ once: true, amount: 0.15 }}
@@ -97,33 +102,39 @@ export default function EventGallery() {
                             }}
                             className={`group relative min-h-[230px] overflow-hidden rounded-[22px] bg-[#ded4c5] ${item.className}`}
                         >
-                            <img
-                                src={item.image}
-                                alt={item.title}
-                                loading="lazy"
-                                draggable="false"
-                                className="absolute inset-0 h-full w-full object-cover transition-transform duration-1000 ease-out group-hover:scale-110"
-                            />
+                            <Link
+                                href={`/gallery/${item.id}`}
+                                aria-label={`View ${item.title}`}
+                                className="block h-full w-full"
+                            >
+                                <img
+                                    src={item.image}
+                                    alt={item.title}
+                                    loading="lazy"
+                                    draggable="false"
+                                    className="absolute inset-0 h-full w-full object-cover transition-transform duration-1000 ease-out group-hover:scale-110"
+                                />
 
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/5 to-transparent opacity-80 transition-opacity duration-500 group-hover:opacity-100" />
+                                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/5 to-transparent opacity-80 transition-opacity duration-500 group-hover:opacity-100" />
 
-                            <div className="absolute inset-x-0 bottom-0 translate-y-3 p-6 transition-transform duration-500 group-hover:translate-y-0 sm:p-7">
-                                <p className="mb-2 text-[10px] font-bold tracking-[0.2em] text-white/70">
-                                    {item.category}
-                                </p>
+                                <div className="absolute inset-x-0 bottom-0 translate-y-3 p-6 transition-transform duration-500 group-hover:translate-y-0 sm:p-7">
+                                    <p className="mb-2 text-[10px] font-bold tracking-[0.2em] text-white/70">
+                                        {item.category}
+                                    </p>
 
-                                <div className="flex items-end justify-between gap-3">
-                                    <h3 className="max-w-[300px] text-xl font-bold leading-tight text-white sm:text-2xl">
-                                        {item.title}
-                                    </h3>
+                                    <div className="flex items-end justify-between gap-3">
+                                        <h3 className="max-w-[300px] text-xl font-bold leading-tight text-white sm:text-2xl">
+                                            {item.title}
+                                        </h3>
 
-                                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/60 text-xl text-white opacity-0 transition-all duration-500 group-hover:rotate-45 group-hover:opacity-100">
-                                        ↗
-                                    </span>
+                                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/60 text-xl text-white opacity-0 transition-all duration-500 group-hover:rotate-45 group-hover:opacity-100">
+                                            ↗
+                                        </span>
+                                    </div>
                                 </div>
-                            </div>
 
-                            <div className="absolute inset-3 rounded-[16px] border border-white/0 transition-all duration-500 group-hover:inset-5 group-hover:border-white/40" />
+                                <div className="pointer-events-none absolute inset-3 rounded-[16px] border border-white/0 transition-all duration-500 group-hover:inset-5 group-hover:border-white/40" />
+                            </Link>
                         </motion.article>
                     ))}
                 </div>

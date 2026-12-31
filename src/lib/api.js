@@ -27,24 +27,34 @@ async function getJson(url, signal) {
     return payload;
 }
 
-// GET /api/packages — list with search, category filter and sorting
+// GET /api/packages — list with search, category filter, price range, sort and pagination
 export async function fetchPackages(
     {
         search = "",
         category = "",
+        minPrice = "",
+        maxPrice = "",
         sort = "featured",
         featured = false,
-        limit = 50,
+        page = 1,
+        limit = 9,
     } = {},
     signal
 ) {
     const params = new URLSearchParams({
+        page: String(page),
         limit: String(limit),
         sort: SORT_OPTIONS[sort] || sort,
     });
 
     if (search.trim()) params.set("search", search.trim());
     if (category && category !== "All") params.set("category", category);
+    if (minPrice !== "" && minPrice !== null && minPrice !== undefined) {
+        params.set("minPrice", String(minPrice));
+    }
+    if (maxPrice !== "" && maxPrice !== null && maxPrice !== undefined) {
+        params.set("maxPrice", String(maxPrice));
+    }
     if (featured) params.set("featured", "true");
 
     const payload = await getJson(

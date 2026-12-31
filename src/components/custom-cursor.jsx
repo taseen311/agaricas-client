@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import { motion, useMotionValue, useSpring } from "motion/react";
 
 export default function CustomCursor() {
-    const [enabled, setEnabled] = useState(false);
     const [isMoving, setIsMoving] = useState(false);
     const [isHovering, setIsHovering] = useState(false);
 
@@ -37,9 +36,6 @@ export default function CustomCursor() {
         );
 
         if (!pointerQuery.matches || motionQuery.matches) return;
-
-        setEnabled(true);
-        document.body.classList.add("has-custom-cursor");
 
         const handlePointerMove = (event) => {
             const { clientX, clientY } = event;
@@ -96,15 +92,12 @@ export default function CustomCursor() {
 
         return () => {
             clearTimeout(stopTimer.current);
-            document.body.classList.remove("has-custom-cursor");
 
             window.removeEventListener("pointermove", handlePointerMove);
             document.removeEventListener("pointerover", handlePointerOver);
             document.removeEventListener("pointerout", handlePointerOut);
         };
     }, [mouseX, mouseY]);
-
-    if (!enabled) return null;
 
     const walkingTransition = {
         duration: 0.38,
@@ -115,7 +108,7 @@ export default function CustomCursor() {
     return (
         <motion.div
             aria-hidden="true"
-            className="pointer-events-none fixed left-0 top-0 z-[99999] hidden h-16 w-16 items-center justify-center lg:flex"
+            className="custom-cursor pointer-events-none fixed left-0 top-0 z-[99999] h-16 w-16 items-center justify-center"
             style={{
                 x: springX,
                 y: springY,
@@ -151,11 +144,7 @@ export default function CustomCursor() {
                         strokeWidth="6"
                         strokeLinecap="round"
                     />
-
-                    {/* Left hand */}
                     <circle cx="16" cy="70" r="3.8" fill="#D9B58A" />
-
-                    {/* Bigger serving plate */}
                     <ellipse
                         cx="13"
                         cy="78"
@@ -172,8 +161,6 @@ export default function CustomCursor() {
                         ry="2.6"
                         fill="#EECB70"
                     />
-
-                    {/* Food on plate */}
                     <circle cx="8" cy="77" r="1.6" fill="#DF513E" />
                     <circle cx="14" cy="78" r="1.6" fill="#486B50" />
                     <circle cx="19" cy="77" r="1.4" fill="#DF513E" />
@@ -196,30 +183,26 @@ export default function CustomCursor() {
                         strokeWidth="6"
                         strokeLinecap="round"
                     />
-
-                    {/* Right hand */}
                     <circle cx="84" cy="70" r="4" fill="#D9B58A" />
 
-                    {/* Black bold spoon */}
-                    <g>
-                        <ellipse
-                            cx="78"
-                            cy="56"
-                            rx="3.3"
-                            ry="5"
-                            fill="#171714"
-                            stroke="#080807"
-                            strokeWidth="1.4"
-                        />
-                        <path
-                            d="M78 61L82 71"
-                            stroke="#171714"
-                            strokeWidth="3.4"
-                            strokeLinecap="round"
-                        />
-                    </g>
+                    {/* Black spoon */}
+                    <ellipse
+                        cx="78"
+                        cy="56"
+                        rx="3.3"
+                        ry="5"
+                        fill="#171714"
+                        stroke="#080807"
+                        strokeWidth="1.4"
+                    />
+                    <path
+                        d="M78 61L82 71"
+                        stroke="#171714"
+                        strokeWidth="3.4"
+                        strokeLinecap="round"
+                    />
 
-                    {/* Black bold fork */}
+                    {/* Black fork */}
                     <g
                         stroke="#171714"
                         strokeWidth="2.8"
@@ -339,7 +322,7 @@ export default function CustomCursor() {
                 />
                 <circle cx="50" cy="53" r="1.3" fill="#EECB70" />
 
-                {/* Bold black coat buttons */}
+                {/* Coat buttons */}
                 <circle cx="50" cy="63" r="2.1" fill="#171714" />
                 <circle cx="50" cy="70" r="2.1" fill="#171714" />
                 <circle cx="50" cy="77" r="2.1" fill="#171714" />
@@ -380,7 +363,7 @@ export default function CustomCursor() {
                 <circle cx="67" cy="19" r="2.5" fill="#FFF5E8" />
                 <circle cx="79" cy="31" r="3" fill="#FFF5E8" />
 
-                {/* Bigger, bolder face */}
+                {/* Mushroom face */}
                 <g>
                     <ellipse
                         cx="41"
@@ -396,10 +379,8 @@ export default function CustomCursor() {
                         ry="5.2"
                         fill="#171714"
                     />
-
                     <circle cx="42.5" cy="33" r="1.7" fill="white" />
                     <circle cx="60.5" cy="33" r="1.7" fill="white" />
-
                     <ellipse
                         cx="32"
                         cy="42"
@@ -414,7 +395,6 @@ export default function CustomCursor() {
                         ry="2.7"
                         fill="#F5A18D"
                     />
-
                     <path
                         d="M43 42C46 48 54 48 57 42"
                         stroke="#54201C"
@@ -426,14 +406,5 @@ export default function CustomCursor() {
         </motion.div>
     );
 }
-
-
-
-
-
-
-
-
-
 
 

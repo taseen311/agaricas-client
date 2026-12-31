@@ -2,7 +2,8 @@
 "use client";
 
 import { motion } from "motion/react";
-import { ArrowDown, ArrowUpRight, Sparkles } from "lucide-react";
+import { ArrowDown, ArrowUpRight } from "lucide-react";
+import MushroomIcon from "./mushroom-icon";
 
 const heroImage =
     "https://images.pexels.com/photos/28736727/pexels-photo-28736727.jpeg?auto=compress&cs=tinysrgb&w=2000";
@@ -46,7 +47,7 @@ export default function HeroSection() {
                         transition={{ duration: 0.6 }}
                         className="mb-8 inline-flex items-center gap-2 rounded-full border border-[#eee7dc] bg-white/80 px-5 py-3 backdrop-blur-md"
                     >
-                        <Sparkles size={15} className="text-primary" />
+                        <MushroomIcon size={18} />
 
                         <span className="text-xs font-bold uppercase tracking-[2px] text-secondary">
                             A fresh take on catering

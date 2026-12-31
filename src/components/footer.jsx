@@ -1,16 +1,16 @@
 
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
 import BrandLogo from "./brand-logo";
 
 const quickLinks = [
     { label: "Home", href: "/" },
-    { label: "Our Menu", href: "/packages" },
-    { label: "Our Story", href: "/#story" },
-    { label: "How It Works", href: "/#how-it-works" },
-    { label: "Contact", href: "/#contact" },
+    { label: "Catering Services", href: "/packages" },
+    { label: "About Us", href: "/about" },
+    { label: "Contact", href: "/contact" },
 ];
 
 const services = [
@@ -137,6 +137,14 @@ function LinkedinIcon() {
     );
 }
 
+function XSocialIcon() {
+    return (
+        <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4">
+            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+        </svg>
+    );
+}
+
 function MailIcon() {
     return (
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" className="h-5 w-5">
@@ -172,6 +180,16 @@ function ArrowIcon() {
 }
 
 export default function Footer({ year }) {
+    const [newsletterEmail, setNewsletterEmail] = useState("");
+    const [subscribed, setSubscribed] = useState(false);
+
+    function handleSubscribe(event) {
+        event.preventDefault();
+        if (!newsletterEmail.trim()) return;
+        setSubscribed(true);
+        setNewsletterEmail("");
+    }
+
     return (
         <footer className="relative isolate overflow-hidden bg-[#292820] text-[#fbf8f1]">
 
@@ -219,25 +237,39 @@ export default function Footer({ year }) {
                         </div>
 
                         <form
-                            onSubmit={(event) => event.preventDefault()}
-                            className="flex w-full max-w-md items-center rounded-full bg-white p-2"
+                            onSubmit={handleSubscribe}
+                            className="flex w-full max-w-md flex-col gap-2"
                         >
-                            <MailIcon />
+                            <div className="flex w-full items-center rounded-full bg-white p-2 text-[#292820]">
+                                <span className="pl-2 text-[#817e73]">
+                                    <MailIcon />
+                                </span>
 
-                            <input
-                                type="email"
-                                required
-                                placeholder="Your email address"
-                                className="min-w-0 flex-1 bg-transparent px-3 py-3 text-sm text-[#292820] outline-none placeholder:text-[#aaa397]"
-                            />
+                                <input
+                                    type="email"
+                                    required
+                                    value={newsletterEmail}
+                                    onChange={(e) => {
+                                        setNewsletterEmail(e.target.value);
+                                        if (subscribed) setSubscribed(false);
+                                    }}
+                                    placeholder="Your email address"
+                                    className="min-w-0 flex-1 bg-transparent px-3 py-3 text-sm text-[#292820] outline-none placeholder:text-[#aaa397]"
+                                />
 
-                            <button
-                                type="submit"
-                                aria-label="Subscribe"
-                                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#292820] text-white transition-transform hover:scale-105"
-                            >
-                                <ArrowIcon />
-                            </button>
+                                <button
+                                    type="submit"
+                                    aria-label="Subscribe"
+                                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#292820] text-white transition-transform hover:scale-105"
+                                >
+                                    <ArrowIcon />
+                                </button>
+                            </div>
+                            {subscribed && (
+                                <p className="pl-4 text-xs font-semibold text-white">
+                                    Thanks for subscribing! We&apos;ll keep you posted.
+                                </p>
+                            )}
                         </form>
                     </div>
                 </div>
@@ -286,6 +318,16 @@ export default function Footer({ year }) {
                                 className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 text-white/70 transition-all hover:border-[#df513e] hover:bg-[#df513e] hover:text-white"
                             >
                                 <LinkedinIcon />
+                            </a>
+
+                            <a
+                                href="https://x.com"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label="X"
+                                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 text-white/70 transition-all hover:border-[#df513e] hover:bg-[#df513e] hover:text-white"
+                            >
+                                <XSocialIcon />
                             </a>
                         </div>
                     </div>

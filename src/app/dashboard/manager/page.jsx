@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
     LayoutDashboard,
     CalendarDays,
@@ -39,6 +40,7 @@ const statusOptions = [
     "in_progress",
     "completed",
     "rejected",
+    "cancelled",
 ];
 
 function formatStatus(status = "") {
@@ -138,6 +140,10 @@ async function requestStatusUpdate(bookingId, status) {
 }
 
 export default function ManagerDashboard() {
+    const router = useRouter();
+    const { data: auth, isPending: authPending } = authClient.useSession();
+    const user = auth?.user;
+
     const [bookings, setBookings] = useState([]);
     const [search, setSearch] = useState("");
     const [activeFilter, setActiveFilter] = useState("all");
@@ -145,6 +151,17 @@ export default function ManagerDashboard() {
     const [error, setError] = useState("");
     const [actionError, setActionError] = useState("");
     const [updatingBookingId, setUpdatingBookingId] = useState(null);
+
+    useEffect(() => {
+        if (authPending) return;
+        if (!user) {
+            router.replace("/login?next=/dashboard/manager");
+            return;
+        }
+        if (!["admin", "manager", "catering_manager"].includes(user.role)) {
+            router.replace("/unauthorized");
+        }
+    }, [authPending, user, router]);
 
     // Refresh bookings manually
     const fetchBookings = useCallback(async () => {
@@ -164,6 +181,13 @@ export default function ManagerDashboard() {
 
     // Load bookings when dashboard opens
     useEffect(() => {
+        if (
+            authPending ||
+            !user ||
+            !["admin", "manager", "catering_manager"].includes(user.role)
+        ) {
+            return;
+        }
         let isMounted = true;
 
         const loadBookings = async () => {
@@ -190,7 +214,7 @@ export default function ManagerDashboard() {
         return () => {
             isMounted = false;
         };
-    }, []);
+    }, [authPending, user]);
 
     // Change booking status
     const handleStatusUpdate = async (bookingId, nextStatus) => {
@@ -297,7 +321,9 @@ export default function ManagerDashboard() {
     ];
 
     return (
-        <main className="min-h-screen bg-[#faf9f6] px-4 py-8 text-gray-800 sm:px-6 lg:px-10">
+
+        <main className="min-h-screen bg-[#faf9f6] px-4 pt-28 pb-8 text-gray-800 sm:px-6 sm:pt-32 lg:px-10">
+
             <div className="mx-auto max-w-7xl">
 
                 {/* Header */}
@@ -319,17 +345,27 @@ export default function ManagerDashboard() {
                         </p>
                     </div>
 
-                    <button
-                        onClick={fetchBookings}
-                        disabled={loading}
-                        className="inline-flex items-center justify-center gap-2 rounded-xl bg-orange-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                        <RefreshCw
-                            size={17}
-                            className={loading ? "animate-spin" : ""}
-                        />
-                        Refresh Bookings
-                    </button>
+                    <div className="flex flex-wrap gap-3">
+                        <Link
+                            href="/dashboard/manager/payments"
+                            className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-5 py-3 text-sm font-semibold text-gray-800 transition hover:bg-gray-50"
+                        >
+                            Payments &amp; Revenue
+                            <ArrowRight size={16} />
+                        </Link>
+
+                        <button
+                            onClick={fetchBookings}
+                            disabled={loading}
+                            className="inline-flex items-center justify-center gap-2 rounded-xl bg-orange-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                            <RefreshCw
+                                size={17}
+                                className={loading ? "animate-spin" : ""}
+                            />
+                            Refresh Bookings
+                        </button>
+                    </div>
                 </div>
 
                 {/* Statistics */}
@@ -401,8 +437,8 @@ export default function ManagerDashboard() {
                                     key={status}
                                     onClick={() => setActiveFilter(status)}
                                     className={`rounded-full px-4 py-2 text-xs font-semibold capitalize transition ${activeFilter === status
-                                            ? "bg-orange-600 text-white"
-                                            : "bg-gray-100 text-gray-600 hover:bg-orange-50 hover:text-orange-600"
+                                        ? "bg-orange-600 text-white"
+                                        : "bg-gray-100 text-gray-600 hover:bg-orange-50 hover:text-orange-600"
                                         }`}
                                 >
                                     {formatStatus(status)}
@@ -598,8 +634,8 @@ export default function ManagerDashboard() {
                                                                                 updatingBookingId !== null
                                                                             }
                                                                             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold capitalize transition disabled:cursor-not-allowed disabled:opacity-50 ${isReject
-                                                                                    ? "bg-red-50 text-red-600 hover:bg-red-100"
-                                                                                    : "bg-orange-600 text-white hover:bg-orange-700"
+                                                                                ? "bg-red-50 text-red-600 hover:bg-red-100"
+                                                                                : "bg-orange-600 text-white hover:bg-orange-700"
                                                                                 }`}
                                                                         >
                                                                             {isUpdating ? (

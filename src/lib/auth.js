@@ -12,6 +12,14 @@ export const auth = betterAuth({
     baseURL: process.env.BETTER_AUTH_URL,
     secret: process.env.BETTER_AUTH_SECRET,
 
+    // Allow local and deployed frontend origins
+    trustedOrigins: [
+        "http://localhost:3000",
+        process.env.BETTER_AUTH_URL,
+        process.env.NEXT_PUBLIC_APP_URL,
+        process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null,
+    ].filter(Boolean),
+
     // MongoDB database connection
     database: mongodbAdapter(db, {
         client,
@@ -57,3 +65,4 @@ export const auth = betterAuth({
         }),
     ],
 });
+

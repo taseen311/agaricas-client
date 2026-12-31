@@ -10,9 +10,9 @@ import {
     SlidersHorizontal,
     ArrowUpRight,
     Users,
-    Sparkles,
     PackageOpen,
 } from "lucide-react";
+import MushroomIcon from "@/components/mushroom-icon";
 
 import { fetchPackages, toPackageCard } from "@/lib/api";
 
@@ -28,12 +28,26 @@ const categories = [
 export default function PackagesPage() {
     const [search, setSearch] = useState("");
     const [category, setCategory] = useState("All");
+    const [minPrice, setMinPrice] = useState("");
+    const [maxPrice, setMaxPrice] = useState("");
     const [sort, setSort] = useState("featured");
+    const [page, setPage] = useState(1);
 
     const [packages, setPackages] = useState([]);
+    const [pagination, setPagination] = useState({
+        currentPage: 1,
+        totalPages: 1,
+        totalPackages: 0,
+        hasNextPage: false,
+        hasPreviousPage: false,
+    });
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [attempt, setAttempt] = useState(0);
+
+    const hasFilters = Boolean(
+        search.trim() || category !== "All" || minPrice !== "" || maxPrice !== "" || sort !== "featured"
+    );
 
     useEffect(() => {
         const controller = new AbortController();
@@ -43,12 +57,15 @@ export default function PackagesPage() {
                 setLoading(true);
                 setError("");
 
-                const { packages } = await fetchPackages(
-                    { search, category, sort },
+                const result = await fetchPackages(
+                    { search, category, minPrice, maxPrice, sort, page, limit: 6 },
                     controller.signal
                 );
 
-                setPackages(packages.map(toPackageCard));
+                setPackages(result.packages.map(toPackageCard));
+                if (result.pagination) {
+                    setPagination(result.pagination);
+                }
             } catch (err) {
                 if (err.name === "AbortError") return;
 
@@ -60,14 +77,23 @@ export default function PackagesPage() {
             }
         }
 
-        // Debounce typing in the search box; category and sort load instantly
-        const timer = setTimeout(loadPackages, search ? 300 : 0);
+        // Debounce typing in the search/price inputs; category, sort and page load instantly
+        const timer = setTimeout(loadPackages, search || minPrice || maxPrice ? 300 : 0);
 
         return () => {
             clearTimeout(timer);
             controller.abort();
         };
-    }, [search, category, sort, attempt]);
+    }, [search, category, minPrice, maxPrice, sort, page, attempt]);
+
+    const clearFilters = () => {
+        setSearch("");
+        setCategory("All");
+        setMinPrice("");
+        setMaxPrice("");
+        setSort("featured");
+        setPage(1);
+    };
 
     return (
         <main className="min-h-screen bg-[#fbf8f1] text-[#292820]">
@@ -104,7 +130,7 @@ export default function PackagesPage() {
                     </p>
 
                     <div className="mt-10 flex items-center gap-3 text-sm text-white/60">
-                        <Sparkles size={17} className="text-[#eecb70]" />
+                        <MushroomIcon size={18} />
                         Explore our catering collections
                     </div>
                 </div>
@@ -136,10 +162,41 @@ export default function PackagesPage() {
                             <input
                                 type="search"
                                 value={search}
-                                onChange={(e) => setSearch(e.target.value)}
+                                onChange={(e) => {
+                                    setSearch(e.target.value);
+                                    setPage(1);
+                                }}
                                 placeholder="Search packages..."
                                 aria-label="Search packages"
                                 className="w-full bg-transparent text-sm outline-none sm:w-48"
+                            />
+                        </div>
+
+                        <div className="flex items-center gap-2 rounded-full border border-[#eee7dc] bg-white px-4 py-3">
+                            <input
+                                type="number"
+                                min="0"
+                                value={minPrice}
+                                onChange={(e) => {
+                                    setMinPrice(e.target.value);
+                                    setPage(1);
+                                }}
+                                placeholder="Min ৳"
+                                aria-label="Minimum price"
+                                className="w-20 bg-transparent text-sm outline-none"
+                            />
+                            <span className="text-[#c5beb2]">–</span>
+                            <input
+                                type="number"
+                                min="0"
+                                value={maxPrice}
+                                onChange={(e) => {
+                                    setMaxPrice(e.target.value);
+                                    setPage(1);
+                                }}
+                                placeholder="Max ৳"
+                                aria-label="Maximum price"
+                                className="w-20 bg-transparent text-sm outline-none"
                             />
                         </div>
 
@@ -148,7 +205,10 @@ export default function PackagesPage() {
 
                             <select
                                 value={sort}
-                                onChange={(e) => setSort(e.target.value)}
+                                onChange={(e) => {
+                                    setSort(e.target.value);
+                                    setPage(1);
+                                }}
                                 aria-label="Sort packages"
                                 className="bg-transparent text-sm outline-none"
                             >
@@ -165,7 +225,10 @@ export default function PackagesPage() {
                     {categories.map((item) => (
                         <button
                             key={item}
-                            onClick={() => setCategory(item)}
+                            onClick={() => {
+                                setCategory(item);
+                                setPage(1);
+                            }}
                             aria-pressed={category === item}
                             className={`rounded-full px-5 py-2.5 text-sm font-semibold transition-all ${category === item
                                     ? "bg-[#df513e] text-white shadow-lg shadow-[#df513e]/20"
@@ -178,7 +241,7 @@ export default function PackagesPage() {
                 </div>
 
                 {/* Results Count */}
-                <div className="mb-6 flex items-center justify-between">
+                <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
                     <p className="text-sm text-[#817e73]">
                         {loading ? (
                             "Loading packages..."
@@ -188,10 +251,24 @@ export default function PackagesPage() {
                                 <span className="font-bold text-[#292820]">
                                     {packages.length}
                                 </span>{" "}
+                                of{" "}
+                                <span className="font-bold text-[#292820]">
+                                    {pagination.totalPackages ?? packages.length}
+                                </span>{" "}
                                 packages
                             </>
                         )}
                     </p>
+
+                    {hasFilters && (
+                        <button
+                            type="button"
+                            onClick={clearFilters}
+                            className="text-xs font-bold text-[#df513e] transition hover:underline"
+                        >
+                            Clear filters
+                        </button>
+                    )}
                 </div>
 
                 {/* Package Cards */}
@@ -331,14 +408,54 @@ export default function PackagesPage() {
                         </p>
 
                         <button
-                            onClick={() => {
-                                setSearch("");
-                                setCategory("All");
-                                setSort("featured");
-                            }}
+                            onClick={clearFilters}
                             className="mt-5 rounded-full bg-[#df513e] px-6 py-3 text-sm font-bold text-white"
                         >
                             Clear filters
+                        </button>
+                    </div>
+                )}
+
+                {/* Pagination */}
+                {!loading && !error && pagination.totalPages > 1 && (
+                    <div className="mt-12 flex flex-wrap items-center justify-center gap-2">
+                        <button
+                            type="button"
+                            disabled={!pagination.hasPreviousPage}
+                            onClick={() => setPage((p) => Math.max(1, p - 1))}
+                            className="rounded-full border border-[#eee7dc] bg-white px-5 py-2.5 text-sm font-semibold text-[#292820] transition hover:border-[#df513e] hover:text-[#df513e] disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                            Previous
+                        </button>
+
+                        {Array.from({ length: pagination.totalPages }).map((_, idx) => {
+                            const pageNum = idx + 1;
+                            return (
+                                <button
+                                    key={pageNum}
+                                    type="button"
+                                    onClick={() => setPage(pageNum)}
+                                    className={`h-10 w-10 rounded-full text-sm font-bold transition ${pageNum === pagination.currentPage
+                                        ? "bg-[#df513e] text-white shadow-md shadow-[#df513e]/20"
+                                        : "border border-[#eee7dc] bg-white text-[#817e73] hover:border-[#df513e] hover:text-[#df513e]"
+                                        }`}
+                                >
+                                    {pageNum}
+                                </button>
+                            );
+                        })}
+
+                        <button
+                            type="button"
+                            disabled={!pagination.hasNextPage}
+                            onClick={() =>
+                                setPage((p) =>
+                                    Math.min(pagination.totalPages, p + 1)
+                                )
+                            }
+                            className="rounded-full border border-[#eee7dc] bg-white px-5 py-2.5 text-sm font-semibold text-[#292820] transition hover:border-[#df513e] hover:text-[#df513e] disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                            Next
                         </button>
                     </div>
                 )}

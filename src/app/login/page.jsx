@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { Suspense, useState } from "react";
@@ -17,6 +16,17 @@ import {
 } from "lucide-react";
 
 import { authClient } from "@/lib/auth-client";
+
+const roleRoutes = {
+    customer: "/dashboard/customer",
+    manager: "/dashboard/manager",
+    catering_manager: "/dashboard/manager",
+    admin: "/dashboard/admin",
+};
+
+function getRoleRedirect(role) {
+    return roleRoutes[role] || "/";
+}
 
 // Small Agaricas mushroom brand mark
 function MushroomMark() {
@@ -221,9 +231,12 @@ function LoginExperience() {
             ? requestedNext
             : "/";
 
+    const initialMode =
+        searchParams.get("mode") === "signup" ? "signup" : "signin";
+
     const [hasSprayed, setHasSprayed] = useState(false);
     const [isSpraying, setIsSpraying] = useState(false);
-    const [mode, setMode] = useState("signin");
+    const [mode, setMode] = useState(initialMode);
 
     const [form, setForm] = useState({
         name: "",
@@ -256,6 +269,7 @@ function LoginExperience() {
         setHasSprayed(true);
     };
 
+    // Email login and signup with role-based redirect
     async function handleSubmit(event) {
         event.preventDefault();
         setError("");
@@ -283,7 +297,22 @@ function LoginExperience() {
                 return;
             }
 
-            router.push(next);
+            const { data: sessionData, error: sessionError } =
+                await authClient.getSession();
+
+            if (sessionError || !sessionData?.user) {
+                setError(
+                    "Login successful, but session could not be loaded. Please try again."
+                );
+                return;
+            }
+
+            const destination =
+                next !== "/"
+                    ? next
+                    : getRoleRedirect(sessionData.user.role);
+
+            router.replace(destination);
             router.refresh();
         } catch {
             setError("Something went wrong. Please try again.");
@@ -292,15 +321,21 @@ function LoginExperience() {
         }
     }
 
+    // Google OAuth redirects through the callback page
     async function handleGoogleSignIn() {
         setError("");
         setSubmitting(true);
 
         try {
+            const callbackURL =
+                next !== "/"
+                    ? `/auth/callback?next=${encodeURIComponent(next)}`
+                    : "/auth/callback";
+
             const { error: authError } =
                 await authClient.signIn.social({
                     provider: "google",
-                    callbackURL: next,
+                    callbackURL,
                 });
 
             if (authError) {
@@ -746,3 +781,4 @@ export default function LoginPage() {
         </Suspense>
     );
 }
+

@@ -17,8 +17,8 @@ import {
     Mail,
     User,
     ClipboardCheck,
-    Sparkles,
 } from "lucide-react";
+import MushroomIcon from "@/components/mushroom-icon";
 
 import { createBooking, fetchPackage, toPackageDetail } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
@@ -73,6 +73,11 @@ function BookingForm() {
     });
 
     const [guests, setGuests] = useState(initialGuests);
+    const [minDate, setMinDate] = useState("");
+
+    useEffect(() => {
+        setMinDate(new Date().toISOString().split("T")[0]);
+    }, []);
 
     // Adjust the guest count once the package range is known.
     // Render-phase adjustment instead of an effect (react-hooks rule).
@@ -351,7 +356,7 @@ function BookingForm() {
                                 <input
                                     required
                                     type="date"
-                                    min={new Date().toISOString().split("T")[0]}
+                                    min={minDate || undefined}
                                     value={formData.eventDate}
                                     onChange={(e) => updateField("eventDate", e.target.value)}
                                     className="w-full py-4 text-sm outline-none"
@@ -491,7 +496,7 @@ function BookingForm() {
                     </div>
 
                     <div className="mt-6 flex items-start gap-3 text-xs leading-6 text-[#817e73]">
-                        <Sparkles size={17} className="mt-1 shrink-0 text-[#df513e]" />
+                        <MushroomIcon size={18} className="mt-0.5" />
                         Final pricing and availability will be confirmed by our team.
                     </div>
                 </aside>

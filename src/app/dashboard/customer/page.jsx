@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
     CalendarDays,
     Clock3,
@@ -30,6 +31,7 @@ const statusOptions = [
     "in_progress",
     "completed",
     "rejected",
+    "cancelled",
 ];
 
 function formatStatus(status = "") {
@@ -77,14 +79,21 @@ function getStatusIcon(status) {
     return ClipboardList;
 }
 
-// Fetch only the logged-in customer's bookings
-async function requestMyBookings() {
+// Get Better Auth JWT
+async function getAuthToken() {
     const tokenResult = await authClient.token();
     const token = tokenResult?.data?.token;
 
-    if (!token) {
-        throw new Error("Please sign in to view your bookings.");
+    if (tokenResult?.error || !token) {
+        throw new Error("Please sign in to continue.");
     }
+
+    return token;
+}
+
+// Fetch customer's bookings
+async function requestMyBookings() {
+    const token = await getAuthToken();
 
     const response = await fetch(`${API_BASE}/api/bookings/my`, {
         headers: {
@@ -105,13 +114,29 @@ async function requestMyBookings() {
 }
 
 export default function CustomerDashboard() {
+    const router = useRouter();
+    const { data: auth, isPending: authPending } = authClient.useSession();
+    const user = auth?.user;
+
     const [bookings, setBookings] = useState([]);
     const [search, setSearch] = useState("");
     const [activeFilter, setActiveFilter] = useState("all");
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
-    // Refresh customer's bookings
+    // Payment & cancel states
+    const [paymentLoadingId, setPaymentLoadingId] = useState("");
+    const [paymentError, setPaymentError] = useState("");
+    const [cancellingId, setCancellingId] = useState("");
+
+    useEffect(() => {
+        if (authPending) return;
+        if (!user) {
+            router.replace("/login?next=/dashboard/customer");
+        }
+    }, [authPending, user, router]);
+
+    // Refresh bookings
     const fetchBookings = useCallback(async () => {
         try {
             setLoading(true);
@@ -127,8 +152,9 @@ export default function CustomerDashboard() {
         }
     }, []);
 
-    // Load bookings when the page opens
+    // Initial load
     useEffect(() => {
+        if (authPending || !user) return;
         let isMounted = true;
 
         const loadBookings = async () => {
@@ -155,9 +181,96 @@ export default function CustomerDashboard() {
         return () => {
             isMounted = false;
         };
-    }, []);
+    }, [authPending, user]);
 
-    // Calculate booking statistics
+    // Cancel a pending booking
+    const handleCancelBooking = async (bookingId) => {
+        const confirmed = window.confirm(
+            "Are you sure you want to cancel this pending booking request?"
+        );
+        if (!confirmed) return;
+
+        try {
+            setCancellingId(bookingId);
+            setPaymentError("");
+            const token = await getAuthToken();
+
+            const response = await fetch(
+                `${API_BASE}/api/bookings/${bookingId}/cancel`,
+                {
+                    method: "PATCH",
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                    },
+                }
+            );
+
+            const payload = await response.json();
+
+            if (!response.ok || !payload.success) {
+                throw new Error(
+                    payload.message || "Could not cancel booking."
+                );
+            }
+
+            setBookings((prev) =>
+                prev.map((booking) =>
+                    booking._id === bookingId
+                        ? { ...booking, status: "cancelled" }
+                        : booking
+                )
+            );
+        } catch (err) {
+            setPaymentError(err.message || "Failed to cancel booking.");
+        } finally {
+            setCancellingId("");
+        }
+    };
+
+    // Initiate SSLCOMMERZ payment
+    const handlePayment = async (bookingId) => {
+        try {
+            setPaymentLoadingId(bookingId);
+            setPaymentError("");
+
+            const token = await getAuthToken();
+
+            const response = await fetch(
+                `${API_BASE}/api/payments/initiate/${bookingId}`,
+                {
+                    method: "POST",
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                        "Content-Type": "application/json",
+                    },
+                }
+            );
+
+            const payload = await response.json();
+
+            if (!response.ok || !payload.success) {
+                throw new Error(
+                    payload.message || "Unable to initiate payment."
+                );
+            }
+
+            const paymentUrl = payload.data?.paymentUrl;
+
+            if (!paymentUrl) {
+                throw new Error("Payment gateway URL was not received.");
+            }
+
+            // Redirect customer to SSLCOMMERZ
+            window.location.assign(paymentUrl);
+        } catch (err) {
+            setPaymentError(
+                err.message || "Something went wrong while starting payment."
+            );
+            setPaymentLoadingId("");
+        }
+    };
+
+    // Booking statistics
     const stats = useMemo(() => ({
         total: bookings.length,
         pending: bookings.filter(
@@ -174,7 +287,7 @@ export default function CustomerDashboard() {
         ).length,
     }), [bookings]);
 
-    // Search and filter bookings
+    // Search and filter
     const filteredBookings = useMemo(() => {
         return bookings.filter((booking) => {
             const searchText = search.toLowerCase();
@@ -224,7 +337,7 @@ export default function CustomerDashboard() {
     ];
 
     return (
-        <main className="min-h-screen bg-[#faf9f6] px-4 py-8 text-gray-800 sm:px-6 lg:px-10">
+        <main className="min-h-screen bg-[#faf9f6] px-4 pt-28 pb-8 text-gray-800 sm:px-6 sm:pt-32 lg:px-10">
             <div className="mx-auto max-w-7xl">
 
                 {/* Header */}
@@ -247,6 +360,14 @@ export default function CustomerDashboard() {
                     </div>
 
                     <div className="flex flex-wrap gap-3">
+                        <Link
+                            href="/dashboard/customer/payments"
+                            className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-5 py-3 text-sm font-semibold text-gray-800 transition hover:bg-gray-50"
+                        >
+                            <CreditCard size={16} />
+                            Payment History
+                        </Link>
+
                         <Link
                             href="/packages"
                             className="inline-flex items-center justify-center rounded-xl bg-orange-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-orange-700"
@@ -300,7 +421,6 @@ export default function CustomerDashboard() {
 
                 {/* Bookings */}
                 <section className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
-
                     <div className="border-b border-gray-100 p-5 sm:p-6">
                         <h2 className="text-xl font-bold">
                             My Bookings
@@ -347,7 +467,24 @@ export default function CustomerDashboard() {
 
                     <div className="p-5 sm:p-6">
 
-                        {/* Error */}
+                        {/* Payment Error */}
+                        {paymentError && (
+                            <div className="mb-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                                <AlertCircle
+                                    size={19}
+                                    className="mt-0.5 shrink-0"
+                                />
+
+                                <div>
+                                    <p className="font-semibold">
+                                        Payment could not be started
+                                    </p>
+                                    <p className="mt-1">{paymentError}</p>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Booking Error */}
                         {error && (
                             <div className="mb-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
                                 <AlertCircle
@@ -359,7 +496,6 @@ export default function CustomerDashboard() {
                                     <p className="font-semibold">
                                         Could not load your bookings
                                     </p>
-
                                     <p className="mt-1">{error}</p>
                                 </div>
                             </div>
@@ -416,6 +552,9 @@ export default function CustomerDashboard() {
                                         booking.status
                                     );
 
+                                    const isPaymentLoading =
+                                        paymentLoadingId === booking._id;
+
                                     return (
                                         <article
                                             key={booking._id}
@@ -439,13 +578,11 @@ export default function CustomerDashboard() {
                                                     </div>
 
                                                     <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-
                                                         <div className="flex items-center gap-2 text-sm text-gray-600">
                                                             <CalendarDays
                                                                 size={17}
                                                                 className="shrink-0 text-orange-500"
                                                             />
-
                                                             <span>
                                                                 {formatDate(booking.eventDate)}
                                                             </span>
@@ -456,7 +593,6 @@ export default function CustomerDashboard() {
                                                                 size={17}
                                                                 className="shrink-0 text-orange-500"
                                                             />
-
                                                             <span>
                                                                 {booking.guests || 0} Guests
                                                             </span>
@@ -467,7 +603,6 @@ export default function CustomerDashboard() {
                                                                 size={17}
                                                                 className="shrink-0 text-orange-500"
                                                             />
-
                                                             <span className="break-words">
                                                                 {booking.location || "Location not provided"}
                                                             </span>
@@ -478,7 +613,6 @@ export default function CustomerDashboard() {
                                                                 size={17}
                                                                 className="shrink-0 text-orange-500"
                                                             />
-
                                                             <span>
                                                                 {formatPrice(booking.pricePerPerson)} per person
                                                             </span>
@@ -490,7 +624,6 @@ export default function CustomerDashboard() {
                                                             <span className="font-semibold">
                                                                 Special requirements:{" "}
                                                             </span>
-
                                                             {booking.specialRequirements}
                                                         </p>
                                                     )}
@@ -514,21 +647,37 @@ export default function CustomerDashboard() {
                                                         Payment: {booking.paymentStatus || "unpaid"}
                                                     </p>
 
+                                                    {/* Pay Now */}
                                                     {booking.status === "completed" &&
                                                         booking.paymentStatus !== "paid" && (
                                                             <div className="mt-4">
                                                                 <button
                                                                     type="button"
-                                                                    disabled
-                                                                    className="inline-flex cursor-not-allowed items-center gap-2 rounded-lg bg-gray-100 px-4 py-2.5 text-xs font-semibold text-gray-500"
-                                                                    title="Payment integration is coming next"
+                                                                    onClick={() =>
+                                                                        handlePayment(booking._id)
+                                                                    }
+                                                                    disabled={Boolean(paymentLoadingId)}
+                                                                    className="inline-flex items-center justify-center gap-2 rounded-lg bg-orange-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-60"
                                                                 >
-                                                                    <CreditCard size={15} />
-                                                                    Payment Coming Soon
+                                                                    {isPaymentLoading ? (
+                                                                        <>
+                                                                            <RefreshCw
+                                                                                size={15}
+                                                                                className="animate-spin"
+                                                                            />
+                                                                            Redirecting...
+                                                                        </>
+                                                                    ) : (
+                                                                        <>
+                                                                            <CreditCard size={15} />
+                                                                            Pay Now
+                                                                        </>
+                                                                    )}
                                                                 </button>
                                                             </div>
                                                         )}
 
+                                                    {/* Payment Complete */}
                                                     {booking.status === "completed" &&
                                                         booking.paymentStatus === "paid" && (
                                                             <p className="mt-4 text-sm font-semibold text-green-600">
@@ -540,12 +689,37 @@ export default function CustomerDashboard() {
                                                             </p>
                                                         )}
 
+                                                    {booking.status === "pending" && (
+                                                        <div className="mt-4">
+                                                            <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    handleCancelBooking(booking._id)
+                                                                }
+                                                                disabled={Boolean(cancellingId)}
+                                                                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-100 disabled:opacity-50"
+                                                            >
+                                                                <XCircle size={14} />
+                                                                {cancellingId === booking._id
+                                                                    ? "Cancelling..."
+                                                                    : "Cancel Request"}
+                                                            </button>
+                                                        </div>
+                                                    )}
+
                                                     {booking.status !== "completed" &&
-                                                        booking.status !== "rejected" && (
+                                                        booking.status !== "rejected" &&
+                                                        booking.status !== "cancelled" && (
                                                             <p className="mt-4 max-w-48 text-xs leading-5 text-gray-400">
                                                                 Your booking is being processed. Updates will appear here.
                                                             </p>
                                                         )}
+
+                                                    {booking.status === "cancelled" && (
+                                                        <p className="mt-4 max-w-48 text-xs leading-5 text-gray-500">
+                                                            You cancelled this booking request.
+                                                        </p>
+                                                    )}
 
                                                     {booking.status === "rejected" && (
                                                         <p className="mt-4 max-w-48 text-xs leading-5 text-red-500">
@@ -571,3 +745,4 @@ export default function CustomerDashboard() {
         </main>
     );
 }
+

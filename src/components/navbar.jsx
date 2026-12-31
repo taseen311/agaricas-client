@@ -1,36 +1,84 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowUpRight, Menu, X } from "lucide-react";
+import { ArrowUpRight, ChevronDown, LayoutDashboard, LogOut, Menu, X } from "lucide-react";
 
 import BrandLogo from "./brand-logo";
 import { authClient } from "@/lib/auth-client";
 
 const navLinks = [
     { name: "Home", href: "/" },
-    { name: "Our Menu", href: "/packages" },
-    { name: "Our Story", href: "/#story" },
-    { name: "How It Works", href: "/#how-it-works" },
-    { name: "Contact", href: "/#contact" },
+    { name: "Catering Services", href: "/packages" },
+    { name: "About Us", href: "/about" },
+    { name: "Contact", href: "/contact" },
 ];
+
+const dashboardRoutes = {
+    customer: "/dashboard/customer",
+    manager: "/dashboard/manager",
+    catering_manager: "/dashboard/manager",
+    admin: "/dashboard/admin",
+};
 
 export default function Navbar() {
     const [menuOpen, setMenuOpen] = useState(false);
-    const router = useRouter();
+    const [dropdownOpen, setDropdownOpen] = useState(false);
+    const [isSigningOut, setIsSigningOut] = useState(false);
+    const dropdownRef = useRef(null);
 
     const { data: auth, isPending } = authClient.useSession();
 
+    const user = auth?.user;
+    const role = user?.role;
+
+    const dashboardPath = dashboardRoutes[role] || "/dashboard/customer";
+
     const displayName =
-        auth?.user?.name?.split(" ")[0] || auth?.user?.email || "there";
+        user?.name?.split(" ")[0] || user?.email || "there";
+
+    const avatarInitial = (user?.name || user?.email || "U")
+        .charAt(0)
+        .toUpperCase();
+
+    useEffect(() => {
+        function handleClickOutside(event) {
+            if (
+                dropdownRef.current &&
+                !dropdownRef.current.contains(event.target)
+            ) {
+                setDropdownOpen(false);
+            }
+        }
+        document.addEventListener("mousedown", handleClickOutside);
+        return () =>
+            document.removeEventListener("mousedown", handleClickOutside);
+    }, []);
 
     async function handleSignOut() {
-        await authClient.signOut();
-        setMenuOpen(false);
-        router.refresh();
+        try {
+            setIsSigningOut(true);
+
+            const result = await authClient.signOut();
+
+            console.log("Sign out result:", result);
+
+            if (result?.error) {
+                console.error("Sign out error:", result.error);
+                alert(result.error.message || "Sign out failed!");
+                return;
+            }
+
+            setMenuOpen(false);
+            window.location.replace("/");
+        } catch (error) {
+            console.error("Sign out failed:", error);
+            alert("Something went wrong during sign out!");
+        } finally {
+            setIsSigningOut(false);
+        }
     }
 
     return (
@@ -63,37 +111,101 @@ export default function Navbar() {
                 </div>
 
                 {/* Desktop CTA */}
-                <div className="hidden items-center gap-6 lg:flex">
-                    {!isPending &&
-                        (auth ? (
-                            <>
-                                <span
-                                    className="max-w-[140px] truncate text-sm font-semibold text-[#625f55]"
-                                    title={auth.user?.email}
-                                >
-                                    Hi, {displayName}
-                                </span>
-
+                <div className="hidden items-center gap-4 lg:flex">
+                    {!isPending && (
+                        user ? (
+                            <div className="relative" ref={dropdownRef}>
                                 <button
                                     type="button"
-                                    onClick={handleSignOut}
+                                    onClick={() => setDropdownOpen((prev) => !prev)}
+                                    aria-expanded={dropdownOpen}
+                                    className="flex items-center gap-2.5 rounded-full border border-[#eee7dc] bg-white py-1.5 pl-1.5 pr-3.5 text-sm font-semibold text-[#292820] transition hover:border-[#df513e]"
+                                >
+                                    {user.image ? (
+                                        // eslint-disable-next-line @next/next/no-img-element
+                                        <img
+                                            src={user.image}
+                                            alt={user.name || "User profile"}
+                                            className="h-8 w-8 rounded-full object-cover"
+                                        />
+                                    ) : (
+                                        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#df513e] text-xs font-bold text-white">
+                                            {avatarInitial}
+                                        </span>
+                                    )}
+                                    <span className="max-w-[110px] truncate">
+                                        {displayName}
+                                    </span>
+                                    <ChevronDown
+                                        size={15}
+                                        className={`text-[#817e73] transition-transform ${dropdownOpen ? "rotate-180" : ""}`}
+                                    />
+                                </button>
+
+                                <AnimatePresence>
+                                    {dropdownOpen && (
+                                        <motion.div
+                                            initial={{ opacity: 0, y: 8, scale: 0.97 }}
+                                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                                            exit={{ opacity: 0, y: 8, scale: 0.97 }}
+                                            transition={{ duration: 0.16 }}
+                                            className="absolute right-0 mt-2 w-56 overflow-hidden rounded-2xl border border-[#eee7dc] bg-white p-2 shadow-xl"
+                                        >
+                                            <div className="border-b border-[#eee7dc] px-3 py-2.5">
+                                                <p className="truncate text-sm font-bold text-[#292820]">
+                                                    {user.name || "Account"}
+                                                </p>
+                                                <p className="truncate text-xs text-[#817e73]">
+                                                    {user.email}
+                                                </p>
+                                            </div>
+
+                                            <Link
+                                                href={dashboardPath}
+                                                onClick={() => setDropdownOpen(false)}
+                                                className="mt-1 flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-[#292820] transition hover:bg-[#fbf8f1] hover:text-[#df513e]"
+                                            >
+                                                <LayoutDashboard size={16} />
+                                                Dashboard
+                                            </Link>
+
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setDropdownOpen(false);
+                                                    handleSignOut();
+                                                }}
+                                                disabled={isSigningOut}
+                                                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-[#df513e] transition hover:bg-[#df513e]/5 disabled:opacity-50"
+                                            >
+                                                <LogOut size={16} />
+                                                {isSigningOut ? "Signing out..." : "Logout"}
+                                            </button>
+                                        </motion.div>
+                                    )}
+                                </AnimatePresence>
+                            </div>
+                        ) : (
+                            <>
+                                <Link
+                                    href="/login"
                                     className="text-sm font-semibold text-[#625f55] transition-colors hover:text-primary"
                                 >
-                                    Sign out
-                                </button>
+                                    Login
+                                </Link>
+                                <Link
+                                    href="/login?mode=signup"
+                                    className="rounded-full border border-[#eee7dc] bg-white px-4 py-2.5 text-sm font-semibold text-[#292820] transition-colors hover:border-[#df513e] hover:text-[#df513e]"
+                                >
+                                    Register
+                                </Link>
                             </>
-                        ) : (
-                            <Link
-                                href="/login"
-                                className="text-sm font-semibold text-[#625f55] transition-colors hover:text-primary"
-                            >
-                                Sign in
-                            </Link>
-                        ))}
+                        )
+                    )}
 
                     <Link
                         href="/packages"
-                        className="items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-bold text-white transition-all duration-300 hover:-translate-y-1 hover:bg-primary-dark hover:shadow-lg hover:shadow-primary/20 flex"
+                        className="flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-bold text-white transition-all duration-300 hover:-translate-y-1 hover:bg-primary-dark hover:shadow-lg hover:shadow-primary/20"
                     >
                         Explore Packages
                         <ArrowUpRight size={17} />
@@ -102,6 +214,7 @@ export default function Navbar() {
 
                 {/* Mobile Menu Button */}
                 <button
+                    type="button"
                     onClick={() => setMenuOpen(!menuOpen)}
                     aria-label={menuOpen ? "Close menu" : "Open menu"}
                     aria-expanded={menuOpen}
@@ -136,27 +249,50 @@ export default function Navbar() {
                                 </motion.a>
                             ))}
 
-                            {!isPending &&
-                                (auth ? (
-                                    <button
-                                        type="button"
-                                        onClick={handleSignOut}
-                                        className="border-b border-[#eee7dc] py-4 text-left text-base font-semibold text-[#292820] transition-colors hover:text-primary"
-                                    >
-                                        Sign out
-                                        <span className="ml-2 text-sm font-normal text-[#817e73]">
-                                            ({displayName})
-                                        </span>
-                                    </button>
+                            {!isPending && (
+                                user ? (
+                                    <>
+                                        {dashboardPath && (
+                                            <Link
+                                                href={dashboardPath}
+                                                onClick={() => setMenuOpen(false)}
+                                                className="border-b border-[#eee7dc] py-4 text-base font-semibold text-[#292820] transition-colors hover:text-primary"
+                                            >
+                                                Dashboard
+                                            </Link>
+                                        )}
+
+                                        <button
+                                            type="button"
+                                            onClick={handleSignOut}
+                                            disabled={isSigningOut}
+                                            className="border-b border-[#eee7dc] py-4 text-left text-base font-semibold text-[#292820] transition-colors hover:text-primary disabled:opacity-50"
+                                        >
+                                            {isSigningOut ? "Signing out..." : "Sign out"}
+                                            <span className="ml-2 text-sm font-normal text-[#817e73]">
+                                                ({displayName})
+                                            </span>
+                                        </button>
+                                    </>
                                 ) : (
-                                    <Link
-                                        href="/login"
-                                        onClick={() => setMenuOpen(false)}
-                                        className="border-b border-[#eee7dc] py-4 text-base font-semibold text-[#292820] transition-colors hover:text-primary"
-                                    >
-                                        Sign in
-                                    </Link>
-                                ))}
+                                    <>
+                                        <Link
+                                            href="/login"
+                                            onClick={() => setMenuOpen(false)}
+                                            className="border-b border-[#eee7dc] py-4 text-base font-semibold text-[#292820] transition-colors hover:text-primary"
+                                        >
+                                            Login
+                                        </Link>
+                                        <Link
+                                            href="/login?mode=signup"
+                                            onClick={() => setMenuOpen(false)}
+                                            className="border-b border-[#eee7dc] py-4 text-base font-semibold text-[#292820] transition-colors hover:text-primary"
+                                        >
+                                            Register
+                                        </Link>
+                                    </>
+                                )
+                            )}
 
                             <Link
                                 href="/packages"
@@ -173,5 +309,3 @@ export default function Navbar() {
         </header>
     );
 }
-
-

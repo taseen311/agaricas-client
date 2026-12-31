@@ -2,7 +2,8 @@
 "use client";
 
 import { motion } from "motion/react";
-import { ArrowUpRight, Leaf, Sparkles } from "lucide-react";
+import { ArrowUpRight, Leaf } from "lucide-react";
+import MushroomIcon from "./mushroom-icon";
 
 const categories = [
     {
@@ -108,7 +109,7 @@ export default function FoodCategories() {
                     </div>
 
                     <div className="flex items-center gap-3 text-sm font-semibold text-secondary">
-                        <Sparkles size={18} className="text-primary" />
+                        <MushroomIcon size={20} />
                         Made with love, served with joy.
                     </div>
                 </motion.div>
@@ -118,7 +119,7 @@ export default function FoodCategories() {
                     {categories.map((category, index) => (
                         <motion.a
                             key={category.id}
-                            href="#packages"
+                            href={`/categories/${category.id}`}
                             initial={{
                                 ...directions[category.direction],
                                 opacity: 0,

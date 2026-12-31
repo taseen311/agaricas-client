@@ -8,8 +8,8 @@ import {
     ChefHat,
     PartyPopper,
     ArrowUpRight,
-    Sparkles,
 } from "lucide-react";
+import MushroomIcon from "./mushroom-icon";
 
 const steps = [
     {
@@ -79,7 +79,7 @@ export default function HowItWorks() {
                     className="mx-auto mb-20 max-w-3xl text-center"
                 >
                     <span className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#486b50]/15 bg-white/70 px-5 py-2.5 text-[10px] font-extrabold tracking-[2.5px] text-secondary">
-                        <Sparkles size={14} className="text-primary" />
+                        <MushroomIcon size={16} />
                         SIMPLE FROM START TO FINISH
                     </span>
 
@@ -175,7 +175,7 @@ export default function HowItWorks() {
                     className="mt-16 flex flex-col items-center justify-center gap-4 rounded-[24px] border border-[#486b50]/10 bg-white/65 px-6 py-7 text-center sm:flex-row sm:text-left"
                 >
                     <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#eecb70]/30 text-primary">
-                        <Sparkles size={22} />
+                        <MushroomIcon size={24} />
                     </div>
 
                     <div>

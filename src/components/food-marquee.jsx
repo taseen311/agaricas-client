@@ -1,8 +1,10 @@
 
 "use client";
 
+import Link from "next/link";
 import { motion } from "motion/react";
-import { ArrowUpRight, ShoppingBag, Sparkles } from "lucide-react";
+import { ArrowUpRight, ShoppingBag } from "lucide-react";
+import MushroomIcon from "./mushroom-icon";
 
 const dishes = [
     {
@@ -64,7 +66,7 @@ export default function FoodMarquee() {
             <div className="mx-auto mb-10 flex max-w-7xl flex-col justify-between gap-5 px-5 sm:px-8 md:flex-row md:items-end lg:px-12">
                 <div>
                     <span className="mb-4 inline-flex items-center gap-2 text-[10px] font-bold tracking-[3px] text-[#eecb70]">
-                        <Sparkles size={14} />
+                        <MushroomIcon size={18} dancing />
                         A LITTLE TASTE OF AGARICAS
                     </span>
 
@@ -81,16 +83,16 @@ export default function FoodMarquee() {
                     </p>
                 </div>
 
-                <a
-                    href="/menu"
+                <Link
+                    href="/packages"
                     className="group inline-flex w-fit items-center gap-2 text-sm font-bold text-white/75 transition-colors hover:text-[#eecb70]"
                 >
-                    Explore all dishes
+                    Explore all packages
                     <ArrowUpRight
                         size={18}
                         className="transition-transform duration-300 group-hover:-translate-y-1 group-hover:translate-x-1"
                     />
-                </a>
+                </Link>
             </div>
 
             {/* Moving dish cards */}
@@ -113,9 +115,9 @@ export default function FoodMarquee() {
                             key={`${dish.id}-${index}`}
                             className="group w-[270px] shrink-0 overflow-hidden rounded-[22px] border border-white/10 bg-[#37362e] sm:w-[310px]"
                         >
-                            <a
-                                href={`/menu?item=${dish.id}`}
-                                aria-label={`Order ${dish.name}`}
+                            <Link
+                                href={`/dishes/${dish.id}`}
+                                aria-label={`View details for ${dish.name}`}
                                 className="block"
                             >
                                 <div className="relative h-[195px] overflow-hidden">
@@ -152,7 +154,7 @@ export default function FoodMarquee() {
 
                                     <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-4">
                                         <span className="text-xs font-bold text-white/60">
-                                            Order this dish
+                                            View dish details
                                         </span>
 
                                         <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-white transition-all duration-300 group-hover:scale-110 group-hover:bg-[#eecb70] group-hover:text-[#292820]">
@@ -160,7 +162,7 @@ export default function FoodMarquee() {
                                         </span>
                                     </div>
                                 </div>
-                            </a>
+                            </Link>
                         </article>
                     ))}
                 </motion.div>
@@ -184,7 +186,7 @@ export default function FoodMarquee() {
                                     <span className="text-xs font-extrabold tracking-[4px] text-white/60 sm:text-sm">
                                         MADE FRESH
                                     </span>
-                                    <Sparkles size={16} className="text-[#eecb70]" />
+                                    <MushroomIcon size={20} dancing />
                                     <span className="text-xs font-extrabold tracking-[4px] text-white/60 sm:text-sm">
                                         MADE TO SHARE
                                     </span>
