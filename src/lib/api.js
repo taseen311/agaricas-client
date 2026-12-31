@@ -6,7 +6,7 @@
 import { authClient } from "./auth-client";
 
 const API_BASE =
-    process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+    process.env.NEXT_PUBLIC_API_URL || "https://agaricas-server.vercel.app";
 
 // Maps the UI sort values to the server's sort options
 const SORT_OPTIONS = {

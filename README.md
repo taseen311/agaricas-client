@@ -2,7 +2,8 @@
 
 **Agaricas Cloud Kitchen** is a full-stack online catering service management platform built for events such as weddings, corporate meetings, birthdays, outdoor events, and family gatherings. It connects **Customers**, **Catering Managers**, and **Administrators** through role-based dashboards, transparent fixed-price packages, a **Pay After Service Completion** payment workflow powered by SSLCOMMERZ, and an AI Catering Assistant powered by Gemini.
 
-> **Live URL:** _Add your deployed Vercel URL here_  
+> **Live Client URL:** https://agaricas-clientagaricas-cloud-kitch.vercel.app/  
+> **Live Server URL:** https://agaricas-server.vercel.app/  
 > **Client Repository:** _Add client GitHub URL here_  
 > **Server Repository:** _Add server GitHub URL here_
 

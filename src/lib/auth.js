@@ -14,7 +14,7 @@ export const auth = betterAuth({
 
     // Allow local and deployed frontend origins
     trustedOrigins: [
-        "http://localhost:3000",
+        "https://agaricas-clientagaricas-cloud-kitch.vercel.app",
         process.env.BETTER_AUTH_URL,
         process.env.NEXT_PUBLIC_APP_URL,
         process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null,

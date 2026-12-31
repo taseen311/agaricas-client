@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Bot, X, Send, LoaderCircle } from "lucide-react";
 
 const API_URL =
-    process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+    process.env.NEXT_PUBLIC_API_URL || "https://agaricas-server.vercel.app";
 
 export default function CateringAssistant() {
     const [isOpen, setIsOpen] = useState(false);
